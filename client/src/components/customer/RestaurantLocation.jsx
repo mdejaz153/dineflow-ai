@@ -22,8 +22,7 @@ import markerShadow from
 // LEAFLET MARKER FIX FOR VITE
 // ========================================
 
-delete L.Icon.Default.prototype
-  ._getIconUrl;
+delete L.Icon.Default.prototype._getIconUrl;
 
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: markerIcon2x,
@@ -32,11 +31,7 @@ L.Icon.Default.mergeOptions({
 });
 
 // ========================================
-// RESTAURANT LOCATION
-//
-// Demo restaurant coordinates.
-// Replace these later with the final
-// restaurant location if required.
+// RESTAURANT
 // ========================================
 
 const RESTAURANT = {
@@ -56,7 +51,7 @@ function RestaurantLocation() {
   ];
 
   // ========================================
-  // OPEN DIRECTIONS
+  // DIRECTIONS
   // ========================================
 
   const handleDirections = () => {
@@ -76,79 +71,97 @@ function RestaurantLocation() {
   };
 
   return (
-    <section>
-      <hr />
+    <section className="location-component">
+      {/* INFORMATION */}
 
-      <h2>Visit DineFlow</h2>
+      <div className="location-information">
+        <span className="location-kicker">
+          VISIT US
+        </span>
 
-      <p>
-        Find our restaurant and get
-        directions.
-      </p>
+        <h3>
+          Find your way to
+          <br />
+          DineFlow.
+        </h3>
 
-      <p>
-        <strong>
-          {RESTAURANT.name}
-        </strong>
-      </p>
+        <p className="location-description">
+          Join us for your next meal.
+          Open directions instantly and
+          let Maps guide you to the
+          restaurant.
+        </p>
 
-      <p>
-        {RESTAURANT.address}
-      </p>
+        <div className="location-detail">
+          <span>RESTAURANT</span>
 
-      {/* =====================================
-          INTERACTIVE MAP
-      ====================================== */}
+          <strong>
+            {RESTAURANT.name}
+          </strong>
+        </div>
 
-      <div
-        style={{
-          width: "100%",
-          maxWidth: "900px",
-          height: "400px",
-          margin: "20px auto",
-        }}
-      >
+        <div className="location-detail">
+          <span>LOCATION</span>
+
+          <strong>
+            {RESTAURANT.address}
+          </strong>
+        </div>
+
+        <button
+          type="button"
+          className="directions-button"
+          onClick={handleDirections}
+        >
+          Get Directions
+          <span aria-hidden="true">
+            ↗
+          </span>
+        </button>
+
+        <small className="map-credit">
+          Map data © OpenStreetMap
+          contributors
+        </small>
+      </div>
+
+      {/* MAP */}
+
+      <div className="location-map-shell">
+        <div className="location-map-label">
+          <span>
+            DINEFLOW
+          </span>
+
+          <small>
+            DEHRADUN
+          </small>
+        </div>
+
         <MapContainer
           center={position}
           zoom={14}
           scrollWheelZoom={false}
-          style={{
-            width: "100%",
-            height: "100%",
-          }}
+          className="dineflow-map"
         >
           <TileLayer
-            attribution='&copy; OpenStreetMap contributors'
+            attribution="&copy; OpenStreetMap contributors"
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
 
           <Marker position={position}>
             <Popup>
               <strong>
-                DineFlow Restaurant
+                {RESTAURANT.name}
               </strong>
 
               <br />
 
-              Dehradun, Uttarakhand
+              {RESTAURANT.address}
             </Popup>
           </Marker>
         </MapContainer>
       </div>
-
-      <button
-        type="button"
-        onClick={handleDirections}
-      >
-        Get Directions
-      </button>
-
-      <p>
-        <small>
-          Map data © OpenStreetMap
-          contributors.
-        </small>
-      </p>
     </section>
   );
 }

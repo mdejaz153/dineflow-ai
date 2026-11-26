@@ -1,0 +1,1879 @@
+/* =========================================================
+   DINEFLOW INVENTORY CONSOLE
+========================================================= */
+
+@import "./manager.css";
+
+.inventory-console {
+  --inv-bg: #f7f3ec;
+  --inv-surface: #ffffff;
+  --inv-ink: #2a2018;
+  --inv-muted: #8a7b6a;
+  --inv-gold: #c19a6b;
+  --inv-gold-dark: #9c7344;
+  --inv-line: #e9dfd1;
+  --inv-green: #4f7654;
+  --inv-red: #a24b3d;
+  --inv-amber: #b98535;
+
+  min-height: 100vh;
+  display: flex;
+  color: var(--inv-ink);
+  background: var(--inv-bg);
+}
+
+/* =========================================================
+   INTRO
+========================================================= */
+
+.inventory-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+
+  display: grid;
+  place-items: center;
+
+  background: #fbf8f3;
+  pointer-events: none;
+
+  animation:
+    inventoryIntroExit .55s .5s
+    cubic-bezier(.77, 0, .18, 1)
+    forwards;
+}
+
+.inventory-intro > div {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+
+  animation:
+    inventoryIntroEnter .5s
+    cubic-bezier(.2, .7, .2, 1)
+    backwards;
+}
+
+.inventory-intro > div > span {
+  color: var(--inv-gold-dark);
+  font-size: 10px;
+  letter-spacing: .42em;
+}
+
+.inventory-intro h1 {
+  margin: 8px 0 14px;
+
+  font-family:
+    "Cormorant Garamond",
+    Georgia,
+    serif;
+
+  font-size: clamp(48px, 7vw, 78px);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.inventory-intro h1 em {
+  color: var(--inv-gold);
+  font-style: normal;
+}
+
+.inventory-intro > div > i {
+  width: 100px;
+  height: 1px;
+  background: var(--inv-gold);
+}
+
+.inventory-intro p {
+  margin-top: 12px;
+  color: var(--inv-muted);
+  font-size: 9px;
+  letter-spacing: .27em;
+}
+
+/* =========================================================
+   SIDEBAR
+========================================================= */
+
+.inventory-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 500;
+
+  width: 245px;
+
+  display: flex;
+  flex-direction: column;
+
+  border-right: 1px solid var(--inv-line);
+
+  background: rgba(255, 255, 255, .94);
+  backdrop-filter: blur(12px);
+}
+
+.inventory-sidebar-brand {
+  padding: 25px 22px 20px;
+  border-bottom: 1px solid var(--inv-line);
+}
+
+.inventory-sidebar-brand button {
+  display: block;
+
+  border: 0;
+  padding: 0;
+
+  color: var(--inv-ink);
+  background: transparent;
+
+  font-family:
+    "Cormorant Garamond",
+    Georgia,
+    serif;
+
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: .2em;
+}
+
+.inventory-sidebar-brand button span {
+  color: var(--inv-gold);
+}
+
+.inventory-sidebar-brand small {
+  display: block;
+  margin-top: 4px;
+
+  color: var(--inv-muted);
+
+  font-size: 8px;
+  letter-spacing: .19em;
+}
+
+/* =========================================================
+   NAVIGATION
+========================================================= */
+
+.inventory-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 15px 12px;
+}
+
+.inventory-nav-group {
+  margin-bottom: 18px;
+}
+
+.inventory-nav-group > span {
+  display: block;
+  padding: 0 10px 6px;
+
+  color: var(--inv-muted);
+
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: .16em;
+}
+
+.inventory-nav-group button {
+  width: 100%;
+
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+
+  gap: 7px;
+
+  border: 0;
+  border-radius: 9px;
+
+  padding: 8px 10px;
+
+  color: var(--inv-muted);
+  background: transparent;
+
+  text-align: left;
+
+  transition:
+    background .25s,
+    color .25s,
+    transform .25s;
+}
+
+.inventory-nav-group button small {
+  font-size: 8px;
+  opacity: .65;
+}
+
+.inventory-nav-group button strong {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.inventory-nav-group button i {
+  opacity: 0;
+  font-style: normal;
+
+  transform: translateX(-5px);
+
+  transition:
+    opacity .25s,
+    transform .25s;
+}
+
+.inventory-nav-group button:hover {
+  color: var(--inv-ink);
+  background: var(--inv-bg);
+
+  transform: translateX(2px);
+}
+
+.inventory-nav-group button.active {
+  color: white;
+  background: var(--inv-ink);
+}
+
+.inventory-nav-group button.active i {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* =========================================================
+   SIDEBAR FOOTER
+========================================================= */
+
+.inventory-sidebar-footer {
+  padding: 14px;
+  border-top: 1px solid var(--inv-line);
+}
+
+.inventory-profile {
+  display: flex;
+  align-items: center;
+
+  gap: 9px;
+  margin-bottom: 9px;
+}
+
+.inventory-profile > div {
+  width: 34px;
+  height: 34px;
+
+  display: grid;
+  place-items: center;
+
+  flex: 0 0 auto;
+
+  border-radius: 50%;
+
+  color: var(--inv-gold-dark);
+  background: #f1e6d7;
+
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.inventory-profile > span {
+  min-width: 0;
+  display: grid;
+}
+
+.inventory-profile strong {
+  overflow: hidden;
+
+  font-size: 11px;
+  font-weight: 500;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inventory-profile small {
+  color: var(--inv-muted);
+  font-size: 7px;
+  letter-spacing: .09em;
+}
+
+.inventory-logout button {
+  width: 100%;
+
+  border: 1px solid var(--inv-line);
+  border-radius: 40px;
+
+  padding: 7px 12px;
+
+  color: var(--inv-muted);
+  background: var(--inv-bg);
+
+  font-size: 10px;
+}
+
+.inventory-logout button:hover {
+  color: var(--inv-red);
+  border-color: #dfb9b1;
+}
+
+/* =========================================================
+   WORKSPACE
+========================================================= */
+
+.inventory-workspace {
+  width: calc(100% - 245px);
+  min-height: 100vh;
+
+  margin-left: 245px;
+
+  display: flex;
+  flex-direction: column;
+}
+
+/* =========================================================
+   TOP BAR
+========================================================= */
+
+.inventory-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 400;
+
+  min-height: 62px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 20px;
+
+  padding: 9px 28px;
+
+  border-bottom: 1px solid var(--inv-line);
+
+  background: rgba(247, 243, 236, .91);
+  backdrop-filter: blur(12px);
+}
+
+.inventory-topbar-left,
+.inventory-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.inventory-topbar-left > div,
+.inventory-topbar-profile {
+  display: grid;
+}
+
+.inventory-topbar-left span {
+  color: var(--inv-muted);
+  font-size: 8px;
+  letter-spacing: .15em;
+}
+
+.inventory-topbar-left strong {
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.inventory-sync-status {
+  display: flex;
+  align-items: center;
+
+  gap: 7px;
+
+  color: var(--inv-muted);
+  font-size: 9px;
+}
+
+.inventory-sync-status i {
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+  background: var(--inv-green);
+
+  box-shadow:
+    0 0 0 4px
+    rgba(79, 118, 84, .1);
+
+  animation:
+    inventoryPulse 1.8s infinite;
+}
+
+.inventory-topbar-profile {
+  padding-left: 14px;
+  border-left: 1px solid var(--inv-line);
+  text-align: right;
+}
+
+.inventory-topbar-profile span {
+  font-size: 11px;
+}
+
+.inventory-topbar-profile small {
+  color: var(--inv-muted);
+  font-size: 7px;
+  letter-spacing: .13em;
+}
+
+.inventory-mobile-menu {
+  display: none;
+
+  width: 34px;
+  height: 34px;
+
+  border: 1px solid var(--inv-line);
+  border-radius: 8px;
+
+  background: white;
+}
+
+/* =========================================================
+   CONTENT
+========================================================= */
+
+.inventory-content {
+  width: 100%;
+  max-width: 1450px;
+
+  flex: 1;
+
+  margin: 0 auto;
+
+  padding:
+    34px clamp(22px, 3vw, 48px)
+    60px;
+}
+
+.inventory-module-transition {
+  animation:
+    inventoryModuleIn .45s
+    cubic-bezier(.2, .7, .2, 1)
+    backwards;
+}
+
+/* =========================================================
+   WELCOME
+========================================================= */
+
+.inventory-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 30px;
+
+  margin-bottom: 35px;
+  padding-bottom: 27px;
+
+  border-bottom: 1px solid var(--inv-line);
+}
+
+.inventory-welcome > div:first-child > span {
+  color: var(--inv-gold-dark);
+
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: .18em;
+}
+
+.inventory-welcome h1 {
+  margin: 5px 0 3px;
+
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.inventory-welcome p {
+  margin: 0;
+
+  color: var(--inv-muted);
+  font-size: 12px;
+}
+
+.inventory-welcome-count {
+  min-width: 110px;
+
+  display: grid;
+  justify-items: end;
+
+  padding-left: 20px;
+
+  border-left: 1px solid var(--inv-line);
+}
+
+.inventory-welcome-count strong {
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 38px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.inventory-welcome-count span {
+  margin-top: 3px;
+
+  color: var(--inv-muted);
+
+  font-size: 7px;
+  letter-spacing: .13em;
+}
+
+/* =========================================================
+   STOCK MODULE
+========================================================= */
+
+.inventory-module {
+  display: grid;
+  gap: 20px;
+}
+
+.inventory-section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+
+  gap: 25px;
+}
+
+.inventory-section-heading > div:first-child {
+  max-width: 700px;
+}
+
+.inventory-section-heading > div:first-child > span {
+  color: var(--inv-gold-dark);
+
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: .18em;
+}
+
+.inventory-section-heading h2 {
+  margin: 3px 0 5px;
+
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.inventory-section-heading p {
+  margin: 0;
+
+  color: var(--inv-muted);
+  font-size: 12px;
+}
+
+.inventory-live {
+  display: flex;
+  align-items: center;
+
+  gap: 7px;
+
+  padding: 6px 11px;
+
+  border: 1px solid var(--inv-line);
+  border-radius: 40px;
+
+  color: var(--inv-muted);
+  background: white;
+
+  font-size: 9px;
+}
+
+.inventory-live i {
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+  background: var(--inv-green);
+
+  animation:
+    inventoryPulse 1.8s infinite;
+}
+
+/* =========================================================
+   KPI
+========================================================= */
+
+.inventory-kpi-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
+  gap: 10px;
+}
+
+.inventory-kpi-grid article {
+  min-height: 105px;
+
+  padding: 15px;
+
+  border: 1px solid var(--inv-line);
+  border-radius: 13px;
+
+  background: white;
+}
+
+.inventory-kpi-grid span {
+  color: var(--inv-muted);
+
+  font-size: 8px;
+  letter-spacing: .12em;
+}
+
+.inventory-kpi-grid strong {
+  display: block;
+
+  margin-top: 15px;
+
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.inventory-kpi-grid .healthy {
+  border-color: #cddfcf;
+  background: #f8fcf8;
+}
+
+.inventory-kpi-grid .warning {
+  border-color: #e8d1a9;
+  background: #fffaf1;
+}
+
+/* =========================================================
+   PANEL
+========================================================= */
+
+.inventory-panel {
+  padding: 19px;
+
+  border: 1px solid var(--inv-line);
+  border-radius: 16px;
+
+  background: white;
+
+  box-shadow:
+    0 20px 45px -40px
+    rgba(80, 55, 30, .45);
+}
+
+.inventory-panel-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+
+  gap: 20px;
+
+  margin-bottom: 15px;
+}
+
+.inventory-panel-head span {
+  color: var(--inv-gold-dark);
+
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: .16em;
+}
+
+.inventory-panel-head h3 {
+  margin: 2px 0 0;
+
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 23px;
+  font-weight: 500;
+}
+
+.inventory-panel-head small {
+  color: var(--inv-muted);
+  font-size: 9px;
+}
+
+/* =========================================================
+   TOOLBAR
+========================================================= */
+
+.inventory-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  margin-bottom: 15px;
+}
+
+.inventory-search {
+  width: min(380px, 100%);
+
+  display: flex;
+  align-items: center;
+
+  border: 1px solid var(--inv-line);
+  border-radius: 40px;
+
+  padding: 0 12px;
+
+  background: white;
+}
+
+.inventory-search > span {
+  color: var(--inv-gold-dark);
+}
+
+.inventory-search input {
+  width: 100%;
+
+  border: 0;
+  outline: 0;
+
+  padding: 8px;
+
+  background: transparent;
+  font-size: 10px;
+}
+
+.inventory-stock-filter {
+  display: flex;
+  gap: 5px;
+}
+
+.inventory-stock-filter button {
+  border: 1px solid var(--inv-line);
+  border-radius: 40px;
+
+  padding: 6px 11px;
+
+  color: var(--inv-muted);
+  background: white;
+
+  font-size: 8px;
+}
+
+.inventory-stock-filter button.active {
+  color: white;
+
+  border-color: var(--inv-ink);
+  background: var(--inv-ink);
+}
+
+/* =========================================================
+   STOCK CARDS
+========================================================= */
+
+.inventory-stock-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(
+      auto-fill,
+      minmax(320px, 1fr)
+    );
+
+  gap: 12px;
+}
+
+.inventory-stock-card {
+  overflow: hidden;
+
+  border: 1px solid var(--inv-line);
+  border-radius: 14px;
+
+  background: white;
+
+  transition:
+    transform .3s,
+    border-color .3s,
+    box-shadow .3s;
+}
+
+.inventory-stock-card:hover {
+  transform: translateY(-3px);
+
+  border-color: var(--inv-gold);
+
+  box-shadow:
+    0 22px 40px -32px
+    rgba(80, 55, 30, .5);
+}
+
+.inventory-stock-card.low-stock {
+  border-color: #e6c99c;
+}
+
+.stock-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  padding: 14px;
+}
+
+.stock-item-identity {
+  display: flex;
+  align-items: center;
+
+  gap: 9px;
+}
+
+.stock-item-identity > div {
+  width: 36px;
+  height: 36px;
+
+  display: grid;
+  place-items: center;
+
+  flex: 0 0 auto;
+
+  border-radius: 50%;
+
+  color: var(--inv-gold-dark);
+  background: #f1e6d7;
+
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.stock-item-identity > span {
+  display: grid;
+}
+
+.stock-item-identity small {
+  color: var(--inv-muted);
+
+  font-size: 7px;
+  letter-spacing: .12em;
+}
+
+.stock-item-identity h3 {
+  margin: 1px 0 0;
+
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.inventory-status {
+  border-radius: 40px;
+
+  padding: 4px 8px;
+
+  font-size: 8px;
+  font-weight: 500;
+}
+
+.inventory-status.healthy {
+  color: #416446;
+  background: #e4efe5;
+}
+
+.inventory-status.warning {
+  color: #8c672c;
+  background: #f6ead5;
+}
+
+/* =========================================================
+   STOCK NUMBERS
+========================================================= */
+
+.stock-numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+
+  border-top: 1px solid var(--inv-line);
+  border-bottom: 1px solid var(--inv-line);
+}
+
+.stock-numbers > div {
+  padding: 12px 14px;
+}
+
+.stock-numbers > div + div {
+  border-left: 1px solid var(--inv-line);
+}
+
+.stock-numbers span {
+  display: block;
+
+  color: var(--inv-muted);
+
+  font-size: 7px;
+  letter-spacing: .12em;
+}
+
+.stock-numbers strong {
+  display: inline-block;
+
+  margin-top: 3px;
+
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 25px;
+  font-weight: 500;
+}
+
+.stock-numbers small {
+  margin-left: 4px;
+
+  color: var(--inv-muted);
+  font-size: 8px;
+}
+
+/* =========================================================
+   STOCK MOVEMENT
+========================================================= */
+
+.stock-operation-block {
+  padding: 13px 14px;
+
+  border-bottom: 1px solid var(--inv-line);
+}
+
+.stock-operation-label,
+.stock-adjustment-block > div:first-child > span {
+  display: block;
+
+  margin-bottom: 8px;
+
+  color: var(--inv-gold-dark);
+
+  font-size: 7px;
+  font-weight: 500;
+  letter-spacing: .13em;
+}
+
+.stock-input-row {
+  display: grid;
+  grid-template-columns: .8fr 1.2fr;
+
+  gap: 8px;
+}
+
+.stock-input-row > div {
+  display: grid;
+  gap: 4px;
+}
+
+.stock-input-row label {
+  color: var(--inv-muted);
+  font-size: 8px;
+}
+
+.stock-input-row input,
+.stock-adjustment-controls input {
+  width: 100%;
+
+  border: 1px solid var(--inv-line);
+  border-radius: 8px;
+
+  padding: 8px 9px;
+
+  outline: 0;
+
+  background: var(--inv-bg);
+  font-size: 9px;
+}
+
+.stock-input-row input:focus,
+.stock-adjustment-controls input:focus {
+  border-color: var(--inv-gold);
+
+  box-shadow:
+    0 0 0 3px
+    rgba(193, 154, 107, .1);
+}
+
+.inventory-suffix-input {
+  position: relative;
+}
+
+.inventory-suffix-input input {
+  padding-right: 45px;
+}
+
+.inventory-suffix-input span {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+
+  transform: translateY(-50%);
+
+  color: var(--inv-muted);
+  font-size: 7px;
+}
+
+.stock-operation-actions {
+  display: flex;
+  gap: 6px;
+
+  margin-top: 9px;
+}
+
+.inventory-primary-action,
+.inventory-secondary-action,
+.inventory-waste-action {
+  border-radius: 40px;
+
+  padding: 7px 12px;
+
+  font-size: 8px;
+
+  transition:
+    transform .25s,
+    border-color .25s,
+    background .25s;
+}
+
+.inventory-primary-action {
+  border: 1px solid var(--inv-ink);
+
+  color: white;
+  background: var(--inv-ink);
+}
+
+.inventory-primary-action:hover {
+  border-color: var(--inv-gold-dark);
+  background: var(--inv-gold-dark);
+
+  transform: translateY(-1px);
+}
+
+.inventory-secondary-action {
+  border: 1px solid var(--inv-line);
+
+  color: var(--inv-ink);
+  background: white;
+}
+
+.inventory-secondary-action:hover {
+  border-color: var(--inv-gold);
+
+  transform: translateY(-1px);
+}
+
+.inventory-waste-action {
+  border: 1px solid #e2c2bb;
+
+  color: var(--inv-red);
+  background: #fff8f6;
+}
+
+.inventory-waste-action:hover {
+  border-color: var(--inv-red);
+}
+
+/* =========================================================
+   PHYSICAL ADJUSTMENT
+========================================================= */
+
+.stock-adjustment-block {
+  display: grid;
+  grid-template-columns: 1fr auto;
+
+  align-items: center;
+
+  gap: 12px;
+
+  padding: 13px 14px;
+
+  border-bottom: 1px solid var(--inv-line);
+
+  background: rgba(247, 243, 236, .55);
+}
+
+.stock-adjustment-block > div:first-child > span {
+  margin-bottom: 2px;
+}
+
+.stock-adjustment-block p {
+  margin: 0;
+
+  color: var(--inv-muted);
+  font-size: 8px;
+}
+
+.stock-adjustment-controls {
+  display: flex;
+  align-items: center;
+
+  gap: 5px;
+}
+
+.stock-adjustment-controls
+.inventory-suffix-input {
+  width: 125px;
+}
+
+/* =========================================================
+   HISTORY BUTTON
+========================================================= */
+
+.inventory-history-button {
+  width: 100%;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  border: 0;
+
+  padding: 10px 14px;
+
+  color: var(--inv-muted);
+  background: white;
+
+  text-align: left;
+
+  font-size: 8px;
+  letter-spacing: .04em;
+
+  transition:
+    color .25s,
+    background .25s;
+}
+
+.inventory-history-button:hover {
+  color: var(--inv-gold-dark);
+  background: var(--inv-bg);
+}
+
+/* =========================================================
+   HISTORY DRAWER
+========================================================= */
+
+.inventory-history-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+}
+
+.inventory-history-backdrop {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  border: 0;
+
+  background: rgba(42, 32, 24, .28);
+  backdrop-filter: blur(2px);
+}
+
+.inventory-history-drawer {
+  position: absolute;
+  inset: 0 0 0 auto;
+
+  width: min(460px, 92vw);
+  height: 100%;
+
+  overflow-y: auto;
+
+  padding: 22px;
+
+  border-left: 1px solid var(--inv-line);
+
+  background: #fbf8f3;
+
+  box-shadow:
+    -25px 0 60px -40px
+    rgba(40, 25, 15, .55);
+
+  animation:
+    inventoryDrawerIn .35s
+    cubic-bezier(.2, .7, .2, 1);
+}
+
+.history-drawer-head {
+  display: flex;
+  justify-content: space-between;
+
+  gap: 20px;
+
+  padding-bottom: 17px;
+
+  border-bottom: 1px solid var(--inv-line);
+}
+
+.history-drawer-head > div > span {
+  color: var(--inv-gold-dark);
+
+  font-size: 8px;
+  letter-spacing: .15em;
+}
+
+.history-drawer-head h3 {
+  margin: 3px 0 2px;
+
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 28px;
+  font-weight: 500;
+}
+
+.history-drawer-head p {
+  margin: 0;
+
+  color: var(--inv-muted);
+  font-size: 9px;
+}
+
+.history-drawer-head > button {
+  width: 32px;
+  height: 32px;
+
+  display: grid;
+  place-items: center;
+
+  flex: 0 0 auto;
+
+  border: 1px solid var(--inv-line);
+  border-radius: 50%;
+
+  background: white;
+
+  font-size: 17px;
+}
+
+/* =========================================================
+   HISTORY LIST
+========================================================= */
+
+.inventory-history-list {
+  display: grid;
+  gap: 8px;
+
+  margin-top: 16px;
+}
+
+.inventory-history-list article {
+  padding: 12px;
+
+  border: 1px solid var(--inv-line);
+  border-radius: 11px;
+
+  background: white;
+}
+
+.history-transaction-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 10px;
+}
+
+.history-transaction-head small {
+  color: var(--inv-muted);
+  font-size: 7px;
+}
+
+.history-type {
+  border-radius: 40px;
+
+  padding: 3px 7px;
+
+  font-size: 7px;
+  font-weight: 500;
+}
+
+.history-stock_in {
+  color: #416446;
+  background: #e4efe5;
+}
+
+.history-waste {
+  color: #914234;
+  background: #f5e2de;
+}
+
+.history-adjustment {
+  color: #8c672c;
+  background: #f6ead5;
+}
+
+.history-quantity {
+  display: flex;
+  align-items: baseline;
+
+  gap: 5px;
+
+  margin-top: 11px;
+}
+
+.history-quantity strong {
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 25px;
+  font-weight: 500;
+}
+
+.history-quantity span {
+  color: var(--inv-muted);
+  font-size: 8px;
+}
+
+.inventory-history-list article > p {
+  margin: 6px 0;
+
+  color: var(--inv-muted);
+  font-size: 9px;
+}
+
+.inventory-history-list article > small {
+  color: var(--inv-muted);
+  font-size: 7px;
+}
+
+.inventory-history-list article > small strong {
+  color: var(--inv-ink);
+  font-weight: 500;
+}
+
+/* =========================================================
+   EMPTY / ERROR
+========================================================= */
+
+.inventory-empty {
+  padding: 30px;
+
+  color: var(--inv-muted);
+
+  text-align: center;
+  font-size: 10px;
+}
+
+.inventory-error {
+  padding: 10px;
+
+  border: 1px solid #e4bdb4;
+  border-radius: 9px;
+
+  color: var(--inv-red);
+  background: #fff9f7;
+
+  font-size: 9px;
+}
+
+/* =========================================================
+   SHARED MANAGER MODULES INSIDE INVENTORY
+========================================================= */
+
+/*
+   InventoryAlerts / DemandForecast /
+   ConsumptionAnalytics / WasteAnalytics
+   already use manager-* classes.
+
+   manager.css is imported at the top,
+   so those components keep the same
+   DineFlow design language.
+*/
+
+.inventory-content
+.manager-module,
+.inventory-content
+.manager-loading-card,
+.inventory-content
+.manager-error-card {
+  width: 100%;
+}
+
+/* =========================================================
+   REORDER MANAGEMENT - LEGACY COMPONENT
+========================================================= */
+
+/*
+   ReorderManagement currently uses plain
+   semantic elements, so scope styling to
+   the Procurement section without changing
+   its backend logic.
+*/
+
+.inventory-module-transition > section:not(
+  .manager-module,
+  .inventory-module,
+  .manager-loading-card,
+  .manager-error-card
+) {
+  padding: 20px;
+
+  border: 1px solid var(--inv-line);
+  border-radius: 16px;
+
+  background: white;
+}
+
+.inventory-module-transition
+> section:not(
+  .manager-module,
+  .inventory-module
+)
+> hr {
+  display: none;
+}
+
+.inventory-module-transition
+> section:not(
+  .manager-module,
+  .inventory-module
+)
+> h2 {
+  margin: 0 0 18px;
+
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 34px;
+  font-weight: 500;
+}
+
+.inventory-module-transition
+> section:not(
+  .manager-module,
+  .inventory-module
+)
+> h3 {
+  margin-top: 25px;
+
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.inventory-module-transition
+> section:not(
+  .manager-module,
+  .inventory-module
+)
+form {
+  display: grid;
+
+  gap: 10px;
+
+  max-width: 650px;
+
+  padding: 15px;
+
+  border: 1px solid var(--inv-line);
+  border-radius: 12px;
+
+  background: var(--inv-bg);
+}
+
+.inventory-module-transition
+> section:not(
+  .manager-module,
+  .inventory-module
+)
+form > div {
+  display: grid;
+  gap: 4px;
+}
+
+.inventory-module-transition
+> section:not(
+  .manager-module,
+  .inventory-module
+)
+label {
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.inventory-module-transition
+> section:not(
+  .manager-module,
+  .inventory-module
+)
+input,
+.inventory-module-transition
+> section:not(
+  .manager-module,
+  .inventory-module
+)
+select {
+  width: 100%;
+
+  border: 1px solid var(--inv-line);
+  border-radius: 8px;
+
+  padding: 8px 10px;
+
+  outline: 0;
+
+  background: white;
+}
+
+.inventory-module-transition
+> section:not(
+  .manager-module,
+  .inventory-module
+)
+button {
+  border: 1px solid var(--inv-line);
+  border-radius: 40px;
+
+  padding: 7px 12px;
+
+  background: white;
+
+  font-size: 9px;
+}
+
+.inventory-module-transition
+> section:not(
+  .manager-module,
+  .inventory-module
+)
+form > button {
+  color: white;
+
+  border-color: var(--inv-ink);
+  background: var(--inv-ink);
+}
+
+.inventory-module-transition
+> section:not(
+  .manager-module,
+  .inventory-module
+)
+table {
+  width: 100%;
+  min-width: 700px;
+
+  border-collapse: collapse;
+
+  border: 0 !important;
+
+  font-size: 9px;
+}
+
+.inventory-module-transition
+> section:not(
+  .manager-module,
+  .inventory-module
+)
+table th {
+  padding: 9px;
+
+  color: var(--inv-muted);
+  background: var(--inv-bg);
+
+  text-align: left;
+
+  font-size: 7px;
+  letter-spacing: .09em;
+}
+
+.inventory-module-transition
+> section:not(
+  .manager-module,
+  .inventory-module
+)
+table td {
+  padding: 9px;
+
+  border-top: 1px solid var(--inv-line);
+}
+
+/* =========================================================
+   FOOTER
+========================================================= */
+
+.inventory-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+
+  padding: 20px;
+
+  border-top: 1px solid var(--inv-line);
+
+  color: var(--inv-muted);
+  font-size: 8px;
+}
+
+.inventory-footer > span {
+  color: var(--inv-gold-dark);
+
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .15em;
+}
+
+.inventory-footer p {
+  margin: 0;
+}
+
+/* =========================================================
+   SIDEBAR OVERLAY
+========================================================= */
+
+.inventory-sidebar-overlay {
+  display: none;
+}
+
+/* =========================================================
+   ANIMATIONS
+========================================================= */
+
+@keyframes inventoryIntroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes inventoryIntroExit {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(1.02);
+  }
+}
+
+@keyframes inventoryModuleIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes inventoryDrawerIn {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+@keyframes inventoryPulse {
+  50% {
+    opacity: .35;
+  }
+}
+
+/* =========================================================
+   TABLET
+========================================================= */
+
+@media (max-width: 1050px) {
+  .inventory-sidebar {
+    width: 220px;
+  }
+
+  .inventory-workspace {
+    width: calc(100% - 220px);
+    margin-left: 220px;
+  }
+
+  .inventory-stock-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 760px) {
+  .inventory-sidebar {
+    width: min(280px, 86vw);
+
+    transform: translateX(-105%);
+
+    transition:
+      transform .35s
+      cubic-bezier(.2, .7, .2, 1);
+
+    box-shadow:
+      25px 0 60px -40px
+      rgba(40, 25, 15, .5);
+  }
+
+  .inventory-sidebar.open {
+    transform: translateX(0);
+  }
+
+  .inventory-sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 450;
+
+    display: block;
+
+    border: 0;
+
+    background: rgba(42, 32, 24, .28);
+    backdrop-filter: blur(2px);
+  }
+
+  .inventory-workspace {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .inventory-mobile-menu {
+    display: grid;
+    place-items: center;
+  }
+
+  .inventory-topbar {
+    padding: 9px 15px;
+  }
+
+  .inventory-sync-status {
+    display: none;
+  }
+
+  .inventory-content {
+    padding: 25px 15px 50px;
+  }
+
+  .inventory-welcome,
+  .inventory-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .inventory-welcome-count {
+    justify-items: start;
+
+    padding-left: 0;
+
+    border-left: 0;
+  }
+
+  .inventory-kpi-grid {
+    grid-template-columns:
+      repeat(3, 1fr);
+  }
+
+  .inventory-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .inventory-search {
+    width: 100%;
+  }
+
+  .stock-input-row {
+    grid-template-columns: 1fr;
+  }
+
+  .stock-adjustment-block {
+    grid-template-columns: 1fr;
+  }
+
+  .stock-adjustment-controls {
+    width: 100%;
+  }
+
+  .stock-adjustment-controls
+  .inventory-suffix-input {
+    flex: 1;
+    width: auto;
+  }
+}
+
+/* =========================================================
+   SMALL MOBILE
+========================================================= */
+
+@media (max-width: 480px) {
+  .inventory-topbar-profile {
+    display: none;
+  }
+
+  .inventory-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .inventory-stock-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stock-operation-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .stock-adjustment-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .inventory-footer p {
+    display: none;
+  }
+}
+
+/* =========================================================
+   REDUCED MOTION
+========================================================= */
+
+@media (
+  prefers-reduced-motion:
+    reduce
+) {
+  .inventory-intro {
+    display: none;
+  }
+
+  .inventory-module-transition,
+  .inventory-live i,
+  .inventory-sync-status i {
+    animation: none !important;
+  }
+}

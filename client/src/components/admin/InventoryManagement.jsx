@@ -1,46 +1,61 @@
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import api from "../../services/api";
 
 function InventoryManagement() {
+  const [items, setItems] =
+    useState([]);
+
+  const [
+    lowStockCount,
+    setLowStockCount,
+  ] = useState(0);
+
+  const [loading, setLoading] =
+    useState(true);
+
+  const [error, setError] =
+    useState("");
+
+  const [formData, setFormData] =
+    useState({
+      name: "",
+      unit: "",
+      currentStock: "",
+      minimumStock: "",
+    });
+
+  const [
+    minimumInputs,
+    setMinimumInputs,
+  ] = useState({});
+
+  const [searchQuery, setSearchQuery] =
+    useState("");
+
+  const [stockFilter, setStockFilter] =
+    useState("ALL");
+
   // ========================================
-  // STATE - INVENTORY
-  // ========================================
-
-  const [items, setItems] = useState([]);
-  const [lowStockCount, setLowStockCount] =
-    useState(0);
-
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  // ========================================
-  // STATE - CREATE INGREDIENT FORM
-  // ========================================
-
-  const [formData, setFormData] = useState({
-    name: "",
-    unit: "",
-    currentStock: "",
-    minimumStock: "",
-  });
-
-  // Stores temporary minimum threshold input
-  const [minimumInputs, setMinimumInputs] =
-    useState({});
-
-  // ========================================
-  // FETCH INVENTORY
+  // FETCH
   // ========================================
 
   const fetchInventory = async () => {
     try {
       setError("");
 
-      const response = await api.get(
-        "/inventory"
-      );
+      const response =
+        await api.get(
+          "/inventory"
+        );
 
-      setItems(response.data.items);
+      setItems(
+        response.data.items
+      );
 
       setLowStockCount(
         response.data.lowStockCount
@@ -65,11 +80,12 @@ function InventoryManagement() {
   }, []);
 
   // ========================================
-  // CREATE FORM CHANGE
+  // FORM
   // ========================================
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name, value } =
+      e.target;
 
     setFormData((prev) => ({
       ...prev,
@@ -79,354 +95,626 @@ function InventoryManagement() {
 
   // ========================================
   // CREATE INGREDIENT
-  // Manager only
   // ========================================
 
-  const handleCreateItem = async (e) => {
-    e.preventDefault();
+  const handleCreateItem =
+    async (e) => {
+      e.preventDefault();
 
-    try {
-      const response = await api.post(
-        "/inventory",
-        {
-          name: formData.name,
-          unit: formData.unit,
-          currentStock: Number(
-            formData.currentStock
-          ),
-          minimumStock: Number(
-            formData.minimumStock
-          ),
-        }
-      );
+      try {
+        const response =
+          await api.post(
+            "/inventory",
+            {
+              name:
+                formData.name,
 
-      const newItem = response.data.item;
+              unit:
+                formData.unit,
 
-      const updatedItems = [
-        ...items,
-        newItem,
-      ];
+              currentStock:
+                Number(
+                  formData.currentStock
+                ),
 
-      setItems(updatedItems);
+              minimumStock:
+                Number(
+                  formData.minimumStock
+                ),
+            }
+          );
 
-      setLowStockCount(
-        updatedItems.filter(
-          (item) =>
-            item.stockStatus === "LOW_STOCK"
-        ).length
-      );
+        const newItem =
+          response.data.item;
 
-      setFormData({
-        name: "",
-        unit: "",
-        currentStock: "",
-        minimumStock: "",
-      });
+        const updatedItems = [
+          ...items,
+          newItem,
+        ];
 
-      alert(response.data.message);
-    } catch (error) {
-      console.error(
-        "Create inventory item error:",
-        error
-      );
+        setItems(
+          updatedItems
+        );
 
-      alert(
-        error.response?.data?.message ||
-          "Failed to create inventory item"
-      );
-    }
-  };
+        setLowStockCount(
+          updatedItems.filter(
+            (item) =>
+              item.stockStatus ===
+              "LOW_STOCK"
+          ).length
+        );
+
+        setFormData({
+          name: "",
+          unit: "",
+          currentStock: "",
+          minimumStock: "",
+        });
+
+        alert(
+          response.data.message
+        );
+      } catch (error) {
+        console.error(
+          "Create inventory item error:",
+          error
+        );
+
+        alert(
+          error.response?.data
+            ?.message ||
+            "Failed to create inventory item"
+        );
+      }
+    };
 
   // ========================================
   // UPDATE MINIMUM STOCK
-  // Manager changes low-stock threshold
   // ========================================
 
-  const handleMinimumStockUpdate = async (
-    itemId
-  ) => {
-    const value = minimumInputs[itemId];
+  const handleMinimumStockUpdate =
+    async (itemId) => {
+      const value =
+        minimumInputs[itemId];
 
-    if (
-      value === undefined ||
-      value === ""
-    ) {
-      alert("Enter minimum stock");
-      return;
-    }
+      if (
+        value === undefined ||
+        value === ""
+      ) {
+        alert(
+          "Enter minimum stock"
+        );
 
-    const minimumStock = Number(value);
+        return;
+      }
 
-    if (
-      Number.isNaN(minimumStock) ||
-      minimumStock < 0
-    ) {
-      alert(
-        "Minimum stock must be a valid non-negative number"
-      );
-      return;
-    }
+      const minimumStock =
+        Number(value);
 
-    try {
-      const response = await api.patch(
-        `/inventory/${itemId}/minimum-stock`,
-        {
-          minimumStock,
+      if (
+        Number.isNaN(
+          minimumStock
+        ) ||
+        minimumStock < 0
+      ) {
+        alert(
+          "Minimum stock must be a valid non-negative number"
+        );
+
+        return;
+      }
+
+      try {
+        const response =
+          await api.patch(
+            `/inventory/${itemId}/minimum-stock`,
+            {
+              minimumStock,
+            }
+          );
+
+        const updatedItem =
+          response.data.item;
+
+        const updatedItems =
+          items.map((item) =>
+            item.id === itemId
+              ? updatedItem
+              : item
+          );
+
+        setItems(
+          updatedItems
+        );
+
+        setLowStockCount(
+          updatedItems.filter(
+            (item) =>
+              item.stockStatus ===
+              "LOW_STOCK"
+          ).length
+        );
+
+        setMinimumInputs(
+          (prev) => ({
+            ...prev,
+            [itemId]: "",
+          })
+        );
+
+        alert(
+          response.data.message
+        );
+      } catch (error) {
+        console.error(
+          "Minimum stock update error:",
+          error
+        );
+
+        alert(
+          error.response?.data
+            ?.message ||
+            "Failed to update minimum stock"
+        );
+      }
+    };
+
+  // ========================================
+  // FILTER
+  // ========================================
+
+  const filteredItems =
+    useMemo(() => {
+      const query =
+        searchQuery
+          .trim()
+          .toLowerCase();
+
+      return items.filter(
+        (item) => {
+          const matchesSearch =
+            !query ||
+            item.name
+              ?.toLowerCase()
+              .includes(query) ||
+            item.unit
+              ?.toLowerCase()
+              .includes(query);
+
+          const matchesStatus =
+            stockFilter === "ALL" ||
+            item.stockStatus ===
+              stockFilter;
+
+          return (
+            matchesSearch &&
+            matchesStatus
+          );
         }
       );
+    }, [
+      items,
+      searchQuery,
+      stockFilter,
+    ]);
 
-      const updatedItem = response.data.item;
-
-      const updatedItems = items.map((item) =>
-        item.id === itemId
-          ? updatedItem
-          : item
-      );
-
-      setItems(updatedItems);
-
-      setLowStockCount(
-        updatedItems.filter(
-          (item) =>
-            item.stockStatus === "LOW_STOCK"
-        ).length
-      );
-
-      setMinimumInputs((prev) => ({
-        ...prev,
-        [itemId]: "",
-      }));
-
-      alert(response.data.message);
-    } catch (error) {
-      console.error(
-        "Minimum stock update error:",
-        error
-      );
-
-      alert(
-        error.response?.data?.message ||
-          "Failed to update minimum stock"
-      );
-    }
-  };
+  const healthyCount =
+    items.filter(
+      (item) =>
+        item.stockStatus !==
+        "LOW_STOCK"
+    ).length;
 
   // ========================================
   // UI
   // ========================================
 
   return (
-    <section>
-      <hr />
-
-      <h2>Inventory Management</h2>
-
-      {/* =====================================
-          SUMMARY
-      ====================================== */}
-
-      <p>
-        Total Inventory Items:{" "}
-        <strong>{items.length}</strong>
-      </p>
-
-      <p>
-        Low Stock Items:{" "}
-        <strong>{lowStockCount}</strong>
-      </p>
-
-      {lowStockCount > 0 && (
-        <p>
-          ⚠ Inventory attention required.
-        </p>
-      )}
-
-      {/* =====================================
-          CREATE INGREDIENT
-      ====================================== */}
-
-      <h3>Add Ingredient</h3>
-
-      <form onSubmit={handleCreateItem}>
+    <section className="manager-module inventory-management">
+      <div className="manager-section-heading">
         <div>
-          <label>Ingredient Name</label>
-          <br />
+          <span>
+            INVENTORY CONTROL
+          </span>
 
-          <input
-            type="text"
-            name="name"
-            placeholder="e.g. Chicken"
-            value={formData.name}
-            onChange={handleChange}
-            required
-          />
+          <h2>
+            Inventory management
+          </h2>
+
+          <p>
+            Create ingredients and
+            configure stock thresholds
+            used by DineFlow's inventory
+            intelligence.
+          </p>
         </div>
 
-        <br />
+        <div className="module-stat">
+          <strong>
+            {items.length}
+          </strong>
 
-        <div>
-          <label>Unit</label>
-          <br />
+          <span>
+            ingredients
+          </span>
+        </div>
+      </div>
 
-          <input
-            type="text"
-            name="unit"
-            placeholder="kg / g / L / pcs"
-            value={formData.unit}
-            onChange={handleChange}
-            required
-          />
+      {/* SUMMARY */}
+
+      <div className="inventory-management-summary">
+        <article>
+          <span>
+            TOTAL ITEMS
+          </span>
+
+          <strong>
+            {items.length}
+          </strong>
+        </article>
+
+        <article className="healthy">
+          <span>
+            HEALTHY
+          </span>
+
+          <strong>
+            {healthyCount}
+          </strong>
+        </article>
+
+        <article
+          className={
+            lowStockCount > 0
+              ? "danger"
+              : ""
+          }
+        >
+          <span>
+            LOW STOCK
+          </span>
+
+          <strong>
+            {lowStockCount}
+          </strong>
+        </article>
+      </div>
+
+      {/* CREATE */}
+
+      <div className="manager-panel">
+        <div className="manager-panel-head">
+          <div>
+            <span>
+              NEW INGREDIENT
+            </span>
+
+            <h3>
+              Add inventory item
+            </h3>
+          </div>
+
+          <small>
+            Manager control
+          </small>
         </div>
 
-        <br />
+        <form
+          className="inventory-create-form"
+          onSubmit={
+            handleCreateItem
+          }
+        >
+          <div className="manager-form-field">
+            <label>
+              Ingredient name
+            </label>
 
-        <div>
-          <label>Current Stock</label>
-          <br />
+            <input
+              type="text"
+              name="name"
+              placeholder="e.g. Chicken"
+              value={
+                formData.name
+              }
+              onChange={
+                handleChange
+              }
+              required
+            />
+          </div>
 
-          <input
-            type="number"
-            min="0"
-            step="0.001"
-            name="currentStock"
-            placeholder="e.g. 5"
-            value={formData.currentStock}
-            onChange={handleChange}
-            required
-          />
+          <div className="manager-form-field">
+            <label>
+              Unit
+            </label>
+
+            <input
+              type="text"
+              name="unit"
+              placeholder="kg / g / L / pcs"
+              value={
+                formData.unit
+              }
+              onChange={
+                handleChange
+              }
+              required
+            />
+          </div>
+
+          <div className="manager-form-field">
+            <label>
+              Current stock
+            </label>
+
+            <input
+              type="number"
+              min="0"
+              step="0.001"
+              name="currentStock"
+              placeholder="5"
+              value={
+                formData.currentStock
+              }
+              onChange={
+                handleChange
+              }
+              required
+            />
+          </div>
+
+          <div className="manager-form-field">
+            <label>
+              Minimum stock
+            </label>
+
+            <input
+              type="number"
+              min="0"
+              step="0.001"
+              name="minimumStock"
+              placeholder="2"
+              value={
+                formData.minimumStock
+              }
+              onChange={
+                handleChange
+              }
+              required
+            />
+          </div>
+
+          <div className="inventory-create-submit">
+            <button
+              type="submit"
+              className="manager-primary-action"
+            >
+              Add ingredient
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* INVENTORY */}
+
+      <div className="manager-panel">
+        <div className="manager-panel-head">
+          <div>
+            <span>
+              STOCK CONTROL
+            </span>
+
+            <h3>
+              Inventory overview
+            </h3>
+          </div>
+
+          <small>
+            {filteredItems.length} shown
+          </small>
         </div>
 
-        <br />
+        <div className="inventory-toolbar">
+          <div className="manager-search">
+            <span>⌕</span>
 
-        <div>
-          <label>Minimum Stock</label>
-          <br />
+            <input
+              type="search"
+              placeholder="Search ingredients..."
+              value={
+                searchQuery
+              }
+              onChange={(e) =>
+                setSearchQuery(
+                  e.target.value
+                )
+              }
+            />
+          </div>
 
-          <input
-            type="number"
-            min="0"
-            step="0.001"
-            name="minimumStock"
-            placeholder="e.g. 2"
-            value={formData.minimumStock}
-            onChange={handleChange}
-            required
-          />
+          <div className="inventory-filter">
+            {[
+              ["ALL", "All"],
+              [
+                "LOW_STOCK",
+                "Low stock",
+              ],
+            ].map(
+              ([value, label]) => (
+                <button
+                  type="button"
+                  key={value}
+                  className={
+                    stockFilter ===
+                    value
+                      ? "active"
+                      : ""
+                  }
+                  onClick={() =>
+                    setStockFilter(
+                      value
+                    )
+                  }
+                >
+                  {label}
+                </button>
+              )
+            )}
+          </div>
         </div>
 
-        <br />
-
-        <button type="submit">
-          Add Ingredient
-        </button>
-      </form>
-
-      <hr />
-
-      {/* =====================================
-          INVENTORY TABLE
-      ====================================== */}
-
-      <h3>Inventory Overview</h3>
-
-      {loading && (
-        <p>Loading inventory...</p>
-      )}
-
-      {error && (
-        <p>{error}</p>
-      )}
-
-      {!loading &&
-        !error &&
-        items.length === 0 && (
-          <p>No inventory items found.</p>
+        {loading && (
+          <div className="manager-empty-state">
+            Loading inventory...
+          </div>
         )}
 
-      {!loading &&
-        !error &&
-        items.length > 0 && (
-          <table
-            border="1"
-            cellPadding="10"
-          >
-            <thead>
-              <tr>
-                <th>Ingredient</th>
-                <th>Current Stock</th>
-                <th>Minimum Stock</th>
-                <th>Status</th>
-                <th>Change Minimum</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {items.map((item) => (
-                <tr key={item.id}>
-                  <td>{item.name}</td>
-
-                  <td>
-                    {Number(
-                      item.currentStock
-                    ).toFixed(3)}{" "}
-                    {item.unit}
-                  </td>
-
-                  <td>
-                    {Number(
-                      item.minimumStock
-                    ).toFixed(3)}{" "}
-                    {item.unit}
-                  </td>
-
-                  <td>
-                    {item.stockStatus ===
-                    "LOW_STOCK"
-                      ? "⚠ LOW STOCK"
-                      : "OK"}
-                  </td>
-
-                  <td>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.001"
-                      placeholder="New minimum"
-                      value={
-                        minimumInputs[
-                          item.id
-                        ] || ""
-                      }
-                      onChange={(e) =>
-                        setMinimumInputs(
-                          (prev) => ({
-                            ...prev,
-                            [item.id]:
-                              e.target
-                                .value,
-                          })
-                        )
-                      }
-                    />
-
-                    {" "}
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleMinimumStockUpdate(
-                          item.id
-                        )
-                      }
-                    >
-                      Update
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {error && (
+          <div className="manager-error-inline">
+            {error}
+          </div>
         )}
+
+        {!loading &&
+          !error &&
+          filteredItems.length ===
+            0 && (
+            <div className="manager-empty-state">
+              No inventory items
+              found.
+            </div>
+          )}
+
+        {!loading &&
+          !error &&
+          filteredItems.length >
+            0 && (
+            <div className="manager-table-wrap">
+              <table className="manager-table inventory-table">
+                <thead>
+                  <tr>
+                    <th>Ingredient</th>
+                    <th>Current</th>
+                    <th>Minimum</th>
+                    <th>Status</th>
+                    <th>
+                      Change Minimum
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {filteredItems.map(
+                    (item) => (
+                      <tr
+                        key={
+                          item.id
+                        }
+                      >
+                        <td>
+                          <div className="inventory-item-name">
+                            <div>
+                              {item.name
+                                ?.charAt(0)
+                                ?.toUpperCase()}
+                            </div>
+
+                            <span>
+                              <strong>
+                                {
+                                  item.name
+                                }
+                              </strong>
+
+                              <small>
+                                {
+                                  item.unit
+                                }
+                              </small>
+                            </span>
+                          </div>
+                        </td>
+
+                        <td>
+                          {Number(
+                            item.currentStock
+                          ).toFixed(3)}{" "}
+                          {item.unit}
+                        </td>
+
+                        <td>
+                          {Number(
+                            item.minimumStock
+                          ).toFixed(3)}{" "}
+                          {item.unit}
+                        </td>
+
+                        <td>
+                          <span
+                            className={`manager-status ${
+                              item.stockStatus ===
+                              "LOW_STOCK"
+                                ? "danger"
+                                : "success"
+                            }`}
+                          >
+                            {item.stockStatus ===
+                            "LOW_STOCK"
+                              ? "Low stock"
+                              : "Healthy"}
+                          </span>
+                        </td>
+
+                        <td>
+                          <div className="minimum-stock-control">
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.001"
+                              placeholder="New minimum"
+                              value={
+                                minimumInputs[
+                                  item.id
+                                ] || ""
+                              }
+                              onChange={(e) =>
+                                setMinimumInputs(
+                                  (
+                                    prev
+                                  ) => ({
+                                    ...prev,
+
+                                    [item.id]:
+                                      e
+                                        .target
+                                        .value,
+                                  })
+                                )
+                              }
+                            />
+
+                            <button
+                              type="button"
+                              className="manager-table-action"
+                              onClick={() =>
+                                handleMinimumStockUpdate(
+                                  item.id
+                                )
+                              }
+                            >
+                              Update
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+      </div>
     </section>
   );
 }

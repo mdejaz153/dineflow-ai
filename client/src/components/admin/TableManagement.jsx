@@ -1,34 +1,53 @@
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import api from "../../services/api";
 
 function TableManagement() {
   // ========================================
-  // STATE - RESTAURANT TABLES
+  // STATE
   // ========================================
 
-  const [tables, setTables] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [tables, setTables] =
+    useState([]);
 
-  // Manager's Create Table form
-  const [formData, setFormData] = useState({
-    number: "",
-    capacity: "",
-  });
+  const [loading, setLoading] =
+    useState(true);
+
+  const [error, setError] =
+    useState("");
+
+  const [formData, setFormData] =
+    useState({
+      number: "",
+      capacity: "",
+    });
+
+  const [statusFilter, setStatusFilter] =
+    useState("ALL");
 
   // ========================================
-  // FETCH ALL TABLES
+  // FETCH TABLES
   // ========================================
 
   const fetchTables = async () => {
     try {
       setError("");
 
-      const response = await api.get("/tables");
+      const response =
+        await api.get("/tables");
 
-      setTables(response.data.tables);
+      setTables(
+        response.data.tables
+      );
     } catch (error) {
-      console.error("Fetch tables error:", error);
+      console.error(
+        "Fetch tables error:",
+        error
+      );
 
       setError(
         error.response?.data?.message ||
@@ -44,11 +63,12 @@ function TableManagement() {
   }, []);
 
   // ========================================
-  // FORM INPUT CHANGE
+  // FORM CHANGE
   // ========================================
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name, value } =
+      e.target;
 
     setFormData((prev) => ({
       ...prev,
@@ -58,77 +78,188 @@ function TableManagement() {
 
   // ========================================
   // CREATE TABLE
-  // Manager creates a physical restaurant table
   // ========================================
 
-  const handleCreateTable = async (e) => {
-    e.preventDefault();
+  const handleCreateTable =
+    async (e) => {
+      e.preventDefault();
 
-    try {
-      const response = await api.post("/tables", {
-        number: formData.number,
-        capacity: Number(formData.capacity),
-      });
+      try {
+        const response =
+          await api.post(
+            "/tables",
+            {
+              number:
+                formData.number,
 
-      const newTable = response.data.table;
+              capacity: Number(
+                formData.capacity
+              ),
+            }
+          );
 
-      // Update UI immediately
-      setTables((prev) => [...prev, newTable]);
+        const newTable =
+          response.data.table;
 
-      // Clear form
-      setFormData({
-        number: "",
-        capacity: "",
-      });
+        setTables((prev) => [
+          ...prev,
+          newTable,
+        ]);
 
-      alert(response.data.message);
-    } catch (error) {
-      console.error("Create table error:", error);
+        setFormData({
+          number: "",
+          capacity: "",
+        });
 
-      alert(
-        error.response?.data?.message ||
-          "Failed to create restaurant table"
-      );
-    }
+        alert(
+          response.data.message
+        );
+      } catch (error) {
+        console.error(
+          "Create table error:",
+          error
+        );
+
+        alert(
+          error.response?.data
+            ?.message ||
+            "Failed to create restaurant table"
+        );
+      }
+    };
+
+  // ========================================
+  // STATUS
+  // ========================================
+
+  const handleStatusChange =
+    async (
+      tableId,
+      newStatus
+    ) => {
+      try {
+        const response =
+          await api.patch(
+            `/tables/${tableId}/status`,
+            {
+              status: newStatus,
+            }
+          );
+
+        const updatedTable =
+          response.data.table;
+
+        setTables((prev) =>
+          prev.map((table) =>
+            table.id === tableId
+              ? updatedTable
+              : table
+          )
+        );
+
+        alert(
+          response.data.message
+        );
+      } catch (error) {
+        console.error(
+          "Update table status error:",
+          error
+        );
+
+        alert(
+          error.response?.data
+            ?.message ||
+            "Failed to update table status"
+        );
+      }
+    };
+
+  // ========================================
+  // DERIVED DATA
+  // ========================================
+
+  const tableStats = {
+    available:
+      tables.filter(
+        (table) =>
+          table.status ===
+          "AVAILABLE"
+      ).length,
+
+    reserved:
+      tables.filter(
+        (table) =>
+          table.status ===
+          "RESERVED"
+      ).length,
+
+    occupied:
+      tables.filter(
+        (table) =>
+          table.status ===
+          "OCCUPIED"
+      ).length,
+
+    cleaning:
+      tables.filter(
+        (table) =>
+          table.status ===
+          "CLEANING"
+      ).length,
+
+    disabled:
+      tables.filter(
+        (table) =>
+          table.status ===
+          "DISABLED"
+      ).length,
   };
 
+  const filteredTables =
+    useMemo(() => {
+      if (
+        statusFilter === "ALL"
+      ) {
+        return tables;
+      }
+
+      return tables.filter(
+        (table) =>
+          table.status ===
+          statusFilter
+      );
+    }, [
+      tables,
+      statusFilter,
+    ]);
+
+  const totalSeats =
+    tables.reduce(
+      (total, table) =>
+        total +
+        Number(
+          table.capacity || 0
+        ),
+      0
+    );
+
   // ========================================
-  // UPDATE TABLE STATUS
-  // Manager can manually change physical state
+  // STATUS LABEL
   // ========================================
 
-  const handleStatusChange = async (
-    tableId,
-    newStatus
+  const formatStatus = (
+    status
   ) => {
-    try {
-      const response = await api.patch(
-        `/tables/${tableId}/status`,
-        {
-          status: newStatus,
-        }
-      );
-
-      const updatedTable = response.data.table;
-
-      // Replace changed table in UI
-      setTables((prev) =>
-        prev.map((table) =>
-          table.id === tableId
-            ? updatedTable
-            : table
-        )
-      );
-
-      alert(response.data.message);
-    } catch (error) {
-      console.error("Update table status error:", error);
-
-      alert(
-        error.response?.data?.message ||
-          "Failed to update table status"
-      );
+    if (!status) {
+      return "";
     }
+
+    return (
+      status.charAt(0) +
+      status
+        .slice(1)
+        .toLowerCase()
+    );
   };
 
   // ========================================
@@ -136,135 +267,386 @@ function TableManagement() {
   // ========================================
 
   return (
-    <section>
-      <hr />
+    <section className="manager-module table-management">
+      {/* HEADER */}
 
-      <h2>Table Management</h2>
+      <div className="manager-section-heading">
+        <div>
+          <span>
+            DINING ROOM
+          </span>
+
+          <h2>
+            Table management
+          </h2>
+
+          <p>
+            Manage restaurant seating,
+            capacity and the live
+            physical state of every
+            table.
+          </p>
+        </div>
+
+        <div className="module-stat">
+          <strong>
+            {tables.length}
+          </strong>
+
+          <span>
+            tables
+          </span>
+        </div>
+      </div>
+
+      {/* =====================================
+          SUMMARY
+      ====================================== */}
+
+      <div className="table-summary-grid">
+        <article>
+          <span>
+            TOTAL SEATS
+          </span>
+
+          <strong>
+            {totalSeats}
+          </strong>
+        </article>
+
+        <article className="available">
+          <span>
+            AVAILABLE
+          </span>
+
+          <strong>
+            {
+              tableStats.available
+            }
+          </strong>
+        </article>
+
+        <article className="reserved">
+          <span>
+            RESERVED
+          </span>
+
+          <strong>
+            {
+              tableStats.reserved
+            }
+          </strong>
+        </article>
+
+        <article className="occupied">
+          <span>
+            OCCUPIED
+          </span>
+
+          <strong>
+            {
+              tableStats.occupied
+            }
+          </strong>
+        </article>
+
+        <article className="cleaning">
+          <span>
+            CLEANING
+          </span>
+
+          <strong>
+            {
+              tableStats.cleaning
+            }
+          </strong>
+        </article>
+      </div>
 
       {/* =====================================
           CREATE TABLE
       ====================================== */}
 
-      <h3>Add Restaurant Table</h3>
+      <div className="manager-panel">
+        <div className="manager-panel-head">
+          <div>
+            <span>
+              FLOOR SETUP
+            </span>
 
-      <form onSubmit={handleCreateTable}>
-        <div>
-          <label>Table Number</label>
-          <br />
+            <h3>
+              Add restaurant table
+            </h3>
+          </div>
 
-          <input
-            type="text"
-            name="number"
-            placeholder="e.g. T4"
-            value={formData.number}
-            onChange={handleChange}
-            required
-          />
+          <small>
+            Physical seating
+          </small>
         </div>
 
-        <br />
+        <form
+          className="table-create-form"
+          onSubmit={
+            handleCreateTable
+          }
+        >
+          <div className="manager-form-field">
+            <label>
+              Table number
+            </label>
 
-        <div>
-          <label>Capacity</label>
-          <br />
+            <input
+              type="text"
+              name="number"
+              placeholder="e.g. T4"
+              value={
+                formData.number
+              }
+              onChange={
+                handleChange
+              }
+              required
+            />
+          </div>
 
-          <input
-            type="number"
-            name="capacity"
-            min="1"
-            max="20"
-            placeholder="e.g. 4"
-            value={formData.capacity}
-            onChange={handleChange}
-            required
-          />
-        </div>
+          <div className="manager-form-field">
+            <label>
+              Capacity
+            </label>
 
-        <br />
+            <div className="suffix-input">
+              <input
+                type="number"
+                name="capacity"
+                min="1"
+                max="20"
+                placeholder="4"
+                value={
+                  formData.capacity
+                }
+                onChange={
+                  handleChange
+                }
+                required
+              />
 
-        <button type="submit">
-          Add Table
-        </button>
-      </form>
+              <span>
+                guests
+              </span>
+            </div>
+          </div>
 
-      <br />
+          <div className="table-create-submit">
+            <button
+              type="submit"
+              className="manager-primary-action"
+            >
+              Add table
+            </button>
+          </div>
+        </form>
+      </div>
 
       {/* =====================================
-          TABLE LIST
+          FLOOR OVERVIEW
       ====================================== */}
 
-      <h3>Restaurant Tables</h3>
+      <div className="manager-panel">
+        <div className="manager-panel-head">
+          <div>
+            <span>
+              FLOOR STATUS
+            </span>
 
-      {loading && <p>Loading tables...</p>}
+            <h3>
+              Restaurant tables
+            </h3>
+          </div>
 
-      {error && <p>{error}</p>}
+          <small>
+            Live physical state
+          </small>
+        </div>
 
-      {!loading &&
-        !error &&
-        tables.length === 0 && (
-          <p>No restaurant tables found.</p>
+        {/* FILTER */}
+
+        <div className="table-status-filter">
+          {[
+            ["ALL", "All"],
+            [
+              "AVAILABLE",
+              "Available",
+            ],
+            [
+              "RESERVED",
+              "Reserved",
+            ],
+            [
+              "OCCUPIED",
+              "Occupied",
+            ],
+            [
+              "CLEANING",
+              "Cleaning",
+            ],
+            [
+              "DISABLED",
+              "Disabled",
+            ],
+          ].map(
+            ([value, label]) => (
+              <button
+                type="button"
+                key={value}
+                className={
+                  statusFilter ===
+                  value
+                    ? "active"
+                    : ""
+                }
+                onClick={() =>
+                  setStatusFilter(
+                    value
+                  )
+                }
+              >
+                {label}
+              </button>
+            )
+          )}
+        </div>
+
+        {/* STATES */}
+
+        {loading && (
+          <div className="manager-empty-state">
+            Loading tables...
+          </div>
         )}
 
-      {!loading &&
-        !error &&
-        tables.length > 0 && (
-          <table border="1" cellPadding="10">
-            <thead>
-              <tr>
-                <th>Table</th>
-                <th>Capacity</th>
-                <th>Status</th>
-                <th>Change Status</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {tables.map((table) => (
-                <tr key={table.id}>
-                  <td>{table.number}</td>
-
-                  <td>
-                    {table.capacity} guests
-                  </td>
-
-                  <td>{table.status}</td>
-
-                  <td>
-                    <select
-                      value={table.status}
-                      onChange={(e) =>
-                        handleStatusChange(
-                          table.id,
-                          e.target.value
-                        )
-                      }
-                    >
-                      <option value="AVAILABLE">
-                        Available
-                      </option>
-
-                      <option value="RESERVED">
-                        Reserved
-                      </option>
-
-                      <option value="OCCUPIED">
-                        Occupied
-                      </option>
-
-                      <option value="CLEANING">
-                        Cleaning
-                      </option>
-
-                      <option value="DISABLED">
-                        Disabled
-                      </option>
-                    </select>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {error && (
+          <div className="manager-error-inline">
+            {error}
+          </div>
         )}
+
+        {!loading &&
+          !error &&
+          filteredTables.length ===
+            0 && (
+            <div className="manager-empty-state">
+              No tables match this
+              status.
+            </div>
+          )}
+
+        {/* TABLE CARDS */}
+
+        {!loading &&
+          !error &&
+          filteredTables.length >
+            0 && (
+            <div className="restaurant-table-grid">
+              {filteredTables.map(
+                (table) => (
+                  <article
+                    className={`restaurant-table-card status-${table.status.toLowerCase()}`}
+                    key={table.id}
+                  >
+                    <div className="restaurant-table-visual">
+                      <i />
+
+                      <span>
+                        {table.number}
+                      </span>
+
+                      <b />
+                      <b />
+                      <b />
+                      <b />
+                    </div>
+
+                    <div className="restaurant-table-info">
+                      <div>
+                        <span>
+                          TABLE
+                        </span>
+
+                        <h4>
+                          {
+                            table.number
+                          }
+                        </h4>
+                      </div>
+
+                      <span
+                        className={`manager-status table-status-${table.status.toLowerCase()}`}
+                      >
+                        {formatStatus(
+                          table.status
+                        )}
+                      </span>
+                    </div>
+
+                    <p>
+                      Seats up to{" "}
+                      <strong>
+                        {
+                          table.capacity
+                        }
+                      </strong>{" "}
+                      {table.capacity ===
+                      1
+                        ? "guest"
+                        : "guests"}
+                    </p>
+
+                    <div className="table-status-control">
+                      <label>
+                        Change status
+                      </label>
+
+                      <select
+                        value={
+                          table.status
+                        }
+                        onChange={(
+                          e
+                        ) =>
+                          handleStatusChange(
+                            table.id,
+                            e.target
+                              .value
+                          )
+                        }
+                      >
+                        <option value="AVAILABLE">
+                          Available
+                        </option>
+
+                        <option value="RESERVED">
+                          Reserved
+                        </option>
+
+                        <option value="OCCUPIED">
+                          Occupied
+                        </option>
+
+                        <option value="CLEANING">
+                          Cleaning
+                        </option>
+
+                        <option value="DISABLED">
+                          Disabled
+                        </option>
+                      </select>
+                    </div>
+                  </article>
+                )
+              )}
+            </div>
+          )}
+      </div>
     </section>
   );
 }

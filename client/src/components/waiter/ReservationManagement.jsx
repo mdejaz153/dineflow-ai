@@ -1,22 +1,43 @@
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import api from "../../services/api";
 
 function ReservationManagement() {
-  // ========================================
-  // STATE
-  // ========================================
+  const [
+    reservations,
+    setReservations,
+  ] = useState([]);
 
-  const [reservations, setReservations] =
+  const [tables, setTables] =
     useState([]);
 
-  const [tables, setTables] = useState([]);
+  const [loading, setLoading] =
+    useState(true);
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] =
+    useState("");
+
+  const [
+    reservationFilter,
+    setReservationFilter,
+  ] = useState("ALL");
+
+  const [
+    updatingReservation,
+    setUpdatingReservation,
+  ] = useState(null);
+
+  const [
+    updatingTable,
+    setUpdatingTable,
+  ] = useState(null);
 
   // ========================================
   // FETCH SERVICE DATA
-  // Reservations + physical table states
   // ========================================
 
   const fetchServiceData = async () => {
@@ -27,15 +48,21 @@ function ReservationManagement() {
         reservationResponse,
         tableResponse,
       ] = await Promise.all([
-        api.get("/waiter/reservations"),
+        api.get(
+          "/waiter/reservations"
+        ),
+
         api.get("/tables"),
       ]);
 
       setReservations(
-        reservationResponse.data.reservations
+        reservationResponse.data
+          .reservations
       );
 
-      setTables(tableResponse.data.tables);
+      setTables(
+        tableResponse.data.tables
+      );
     } catch (error) {
       console.error(
         "Fetch waiter reservation data error:",
@@ -51,49 +78,69 @@ function ReservationManagement() {
     }
   };
 
+  // ========================================
+  // LIVE SYNC
+  // ========================================
+
   useEffect(() => {
     fetchServiceData();
+
+    const interval = setInterval(
+      fetchServiceData,
+      5000
+    );
+
+    return () =>
+      clearInterval(interval);
   }, []);
 
   // ========================================
-  // UPDATE RESERVATION STATUS
-  // CONFIRMED -> SEATED
-  // SEATED -> COMPLETED
+  // RESERVATION STATUS
   // ========================================
 
-  const handleReservationStatus = async (
-    reservationId,
-    newStatus
-  ) => {
-    try {
-      const response = await api.patch(
-        `/waiter/reservations/${reservationId}/status`,
-        {
-          status: newStatus,
-        }
-      );
+  const handleReservationStatus =
+    async (
+      reservationId,
+      newStatus
+    ) => {
+      try {
+        setUpdatingReservation(
+          reservationId
+        );
 
-      alert(response.data.message);
+        const response =
+          await api.patch(
+            `/waiter/reservations/${reservationId}/status`,
+            {
+              status: newStatus,
+            }
+          );
 
-      // Re-fetch because reservation update can also
-      // change the physical table state.
-      await fetchServiceData();
-    } catch (error) {
-      console.error(
-        "Update reservation error:",
-        error
-      );
+        alert(
+          response.data.message
+        );
 
-      alert(
-        error.response?.data?.message ||
-          "Failed to update reservation"
-      );
-    }
-  };
+        await fetchServiceData();
+      } catch (error) {
+        console.error(
+          "Update reservation error:",
+          error
+        );
+
+        alert(
+          error.response?.data
+            ?.message ||
+            "Failed to update reservation"
+        );
+      } finally {
+        setUpdatingReservation(
+          null
+        );
+      }
+    };
 
   // ========================================
-  // UPDATE TABLE STATUS
-  // Mainly used after cleaning is finished
+  // TABLE STATUS
   // ========================================
 
   const handleTableStatus = async (
@@ -101,14 +148,18 @@ function ReservationManagement() {
     newStatus
   ) => {
     try {
-      const response = await api.patch(
-        `/tables/${tableId}/status`,
-        {
-          status: newStatus,
-        }
-      );
+      setUpdatingTable(tableId);
 
-      const updatedTable = response.data.table;
+      const response =
+        await api.patch(
+          `/tables/${tableId}/status`,
+          {
+            status: newStatus,
+          }
+        );
+
+      const updatedTable =
+        response.data.table;
 
       setTables((prev) =>
         prev.map((table) =>
@@ -118,7 +169,9 @@ function ReservationManagement() {
         )
       );
 
-      alert(response.data.message);
+      alert(
+        response.data.message
+      );
     } catch (error) {
       console.error(
         "Update table status error:",
@@ -129,15 +182,93 @@ function ReservationManagement() {
         error.response?.data?.message ||
           "Failed to update table status"
       );
+    } finally {
+      setUpdatingTable(null);
     }
   };
 
   // ========================================
-  // FORMAT DATE
+  // HELPERS
   // ========================================
 
-  const formatDateTime = (value) => {
-    return new Date(value).toLocaleString();
+  const formatDateTime = (
+    value
+  ) => {
+    return new Date(
+      value
+    ).toLocaleString(
+      "en-IN",
+      {
+        day: "numeric",
+        month: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      }
+    );
+  };
+
+  const filteredReservations =
+    useMemo(() => {
+      if (
+        reservationFilter === "ALL"
+      ) {
+        return reservations;
+      }
+
+      return reservations.filter(
+        (reservation) =>
+          reservation.status ===
+          reservationFilter
+      );
+    }, [
+      reservations,
+      reservationFilter,
+    ]);
+
+  const reservationCounts = {
+    confirmed:
+      reservations.filter(
+        (reservation) =>
+          reservation.status ===
+          "CONFIRMED"
+      ).length,
+
+    seated:
+      reservations.filter(
+        (reservation) =>
+          reservation.status ===
+          "SEATED"
+      ).length,
+  };
+
+  const tableCounts = {
+    available:
+      tables.filter(
+        (table) =>
+          table.status ===
+          "AVAILABLE"
+      ).length,
+
+    occupied:
+      tables.filter(
+        (table) =>
+          table.status ===
+          "OCCUPIED"
+      ).length,
+
+    reserved:
+      tables.filter(
+        (table) =>
+          table.status ===
+          "RESERVED"
+      ).length,
+
+    cleaning:
+      tables.filter(
+        (table) =>
+          table.status ===
+          "CLEANING"
+      ).length,
   };
 
   // ========================================
@@ -145,174 +276,406 @@ function ReservationManagement() {
   // ========================================
 
   return (
-    <section>
-      <hr />
+    <section className="waiter-reservations">
+      <div className="waiter-section-heading">
+        <div>
+          <span>
+            DINING ROOM
+          </span>
 
-      <h2>Reservations</h2>
+          <h2>
+            Reservations & tables
+          </h2>
 
-      {loading && (
-        <p>Loading reservations...</p>
-      )}
+          <p>
+            Seat arriving guests,
+            complete dining visits and
+            keep physical tables ready
+            for service.
+          </p>
+        </div>
+
+        <div className="waiter-live">
+          <i />
+          Auto-sync
+        </div>
+      </div>
+
+      {/* KPIs */}
+
+      <div className="waiter-service-kpis">
+        <article>
+          <span>
+            ARRIVING
+          </span>
+
+          <strong>
+            {
+              reservationCounts.confirmed
+            }
+          </strong>
+        </article>
+
+        <article>
+          <span>
+            SEATED
+          </span>
+
+          <strong>
+            {
+              reservationCounts.seated
+            }
+          </strong>
+        </article>
+
+        <article className="available">
+          <span>
+            TABLES FREE
+          </span>
+
+          <strong>
+            {tableCounts.available}
+          </strong>
+        </article>
+
+        <article className="cleaning">
+          <span>
+            CLEANING
+          </span>
+
+          <strong>
+            {tableCounts.cleaning}
+          </strong>
+        </article>
+      </div>
 
       {error && (
-        <p>{error}</p>
+        <div className="waiter-error">
+          {error}
+        </div>
       )}
 
-      {!loading &&
-        !error &&
-        reservations.length === 0 && (
-          <p>No active reservations.</p>
-        )}
+      {/* RESERVATIONS */}
 
-      {!loading &&
-        !error &&
-        reservations.map((reservation) => (
-          <div key={reservation.id}>
+      <div className="waiter-panel">
+        <div className="waiter-panel-head">
+          <div>
+            <span>
+              GUEST ARRIVALS
+            </span>
+
             <h3>
-              Reservation #{reservation.id}
+              Active reservations
             </h3>
+          </div>
 
-            <p>
-              Customer:{" "}
-              {reservation.customer.name}
-            </p>
+          <small>
+            {filteredReservations.length}{" "}
+            shown
+          </small>
+        </div>
 
-            <p>
-              Phone:{" "}
-              {reservation.customer.phone || "-"}
-            </p>
-
-            <p>
-              Table:{" "}
-              <strong>
-                {reservation.table.number}
-              </strong>
-            </p>
-
-            <p>
-              Guests: {reservation.guestCount}
-            </p>
-
-            <p>
-              Time:{" "}
-              {formatDateTime(
-                reservation.startTime
-              )}
-            </p>
-
-            <p>
-              Status:{" "}
-              <strong>
-                {reservation.status}
-              </strong>
-            </p>
-
-            {/* Guest arrives */}
-            {reservation.status ===
-              "CONFIRMED" && (
-              <>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleReservationStatus(
-                      reservation.id,
-                      "SEATED"
-                    )
-                  }
-                >
-                  Seat Guests
-                </button>
-
-                {" "}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleReservationStatus(
-                      reservation.id,
-                      "NO_SHOW"
-                    )
-                  }
-                >
-                  Mark No Show
-                </button>
-              </>
-            )}
-
-            {/* Guest finishes dining */}
-            {reservation.status ===
-              "SEATED" && (
+        <div className="waiter-reservation-filters">
+          {[
+            ["ALL", "All"],
+            [
+              "CONFIRMED",
+              "Arriving",
+            ],
+            ["SEATED", "Seated"],
+          ].map(
+            ([value, label]) => (
               <button
                 type="button"
+                key={value}
+                className={
+                  reservationFilter ===
+                  value
+                    ? "active"
+                    : ""
+                }
                 onClick={() =>
-                  handleReservationStatus(
-                    reservation.id,
-                    "COMPLETED"
+                  setReservationFilter(
+                    value
                   )
                 }
               >
-                Complete Reservation
+                {label}
               </button>
-            )}
+            )
+          )}
+        </div>
 
-            <hr />
+        {loading ? (
+          <div className="waiter-state">
+            Loading reservations...
           </div>
-        ))}
+        ) : filteredReservations.length ===
+          0 ? (
+          <div className="waiter-clear compact">
+            <div>✓</div>
 
-      {/* =====================================
-          TABLE STATUS
-      ====================================== */}
+            <h3>
+              No matching reservations.
+            </h3>
+          </div>
+        ) : (
+          <div className="waiter-reservation-grid">
+            {filteredReservations.map(
+              (reservation) => (
+                <article
+                  className="waiter-reservation-card"
+                  key={
+                    reservation.id
+                  }
+                >
+                  <div className="waiter-reservation-head">
+                    <div>
+                      <span>
+                        RESERVATION
+                      </span>
 
-      <h2>Table Status</h2>
+                      <h4>
+                        #
+                        {
+                          reservation.id
+                        }
+                      </h4>
+                    </div>
 
-      {tables.length === 0 ? (
-        <p>No tables found.</p>
-      ) : (
-        <table border="1" cellPadding="10">
-          <thead>
-            <tr>
-              <th>Table</th>
-              <th>Capacity</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {tables.map((table) => (
-              <tr key={table.id}>
-                <td>{table.number}</td>
-
-                <td>
-                  {table.capacity} guests
-                </td>
-
-                <td>{table.status}</td>
-
-                <td>
-                  {/* Cleaning completed */}
-                  {table.status ===
-                  "CLEANING" ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleTableStatus(
-                          table.id,
-                          "AVAILABLE"
-                        )
-                      }
+                    <span
+                      className={`waiter-reservation-status status-${reservation.status.toLowerCase()}`}
                     >
-                      Cleaning Done
-                    </button>
-                  ) : (
-                    "-"
-                  )}
-                </td>
-              </tr>
+                      {
+                        reservation.status
+                      }
+                    </span>
+                  </div>
+
+                  <div className="waiter-guest">
+                    <div>
+                      {reservation.customer
+                        .name
+                        ?.charAt(0)
+                        ?.toUpperCase()}
+                    </div>
+
+                    <span>
+                      <strong>
+                        {
+                          reservation
+                            .customer
+                            .name
+                        }
+                      </strong>
+
+                      <small>
+                        {reservation
+                          .customer
+                          .phone ||
+                          "No phone"}
+                      </small>
+                    </span>
+                  </div>
+
+                  <div className="waiter-reservation-meta">
+                    <div>
+                      <span>
+                        TABLE
+                      </span>
+
+                      <strong>
+                        {
+                          reservation
+                            .table
+                            .number
+                        }
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>
+                        GUESTS
+                      </span>
+
+                      <strong>
+                        {
+                          reservation.guestCount
+                        }
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>
+                        ARRIVAL
+                      </span>
+
+                      <strong>
+                        {formatDateTime(
+                          reservation.startTime
+                        )}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <div className="waiter-reservation-actions">
+                    {reservation.status ===
+                      "CONFIRMED" && (
+                      <>
+                        <button
+                          type="button"
+                          className="waiter-primary-action"
+                          disabled={
+                            updatingReservation ===
+                            reservation.id
+                          }
+                          onClick={() =>
+                            handleReservationStatus(
+                              reservation.id,
+                              "SEATED"
+                            )
+                          }
+                        >
+                          Seat guests
+                        </button>
+
+                        <button
+                          type="button"
+                          className="waiter-danger-action"
+                          disabled={
+                            updatingReservation ===
+                            reservation.id
+                          }
+                          onClick={() =>
+                            handleReservationStatus(
+                              reservation.id,
+                              "NO_SHOW"
+                            )
+                          }
+                        >
+                          No show
+                        </button>
+                      </>
+                    )}
+
+                    {reservation.status ===
+                      "SEATED" && (
+                      <button
+                        type="button"
+                        className="waiter-primary-action"
+                        disabled={
+                          updatingReservation ===
+                          reservation.id
+                        }
+                        onClick={() =>
+                          handleReservationStatus(
+                            reservation.id,
+                            "COMPLETED"
+                          )
+                        }
+                      >
+                        Complete visit
+                      </button>
+                    )}
+                  </div>
+                </article>
+              )
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* TABLE FLOOR */}
+
+      <div className="waiter-panel">
+        <div className="waiter-panel-head">
+          <div>
+            <span>
+              FLOOR STATUS
+            </span>
+
+            <h3>
+              Dining tables
+            </h3>
+          </div>
+
+          <small>
+            {tables.length} tables
+          </small>
+        </div>
+
+        {tables.length === 0 ? (
+          <div className="waiter-state">
+            No tables found.
+          </div>
+        ) : (
+          <div className="waiter-table-grid">
+            {tables.map((table) => (
+              <article
+                className={`waiter-table-card table-${table.status.toLowerCase()}`}
+                key={table.id}
+              >
+                <div className="waiter-table-visual">
+                  <span>
+                    {table.number}
+                  </span>
+
+                  <i />
+                </div>
+
+                <div className="waiter-table-info">
+                  <div>
+                    <span>
+                      TABLE
+                    </span>
+
+                    <strong>
+                      {table.number}
+                    </strong>
+                  </div>
+
+                  <span
+                    className={`waiter-table-status status-${table.status.toLowerCase()}`}
+                  >
+                    {table.status}
+                  </span>
+                </div>
+
+                <p>
+                  Capacity{" "}
+                  <strong>
+                    {table.capacity}
+                  </strong>{" "}
+                  guests
+                </p>
+
+                {table.status ===
+                  "CLEANING" && (
+                  <button
+                    type="button"
+                    className="waiter-clean-action"
+                    disabled={
+                      updatingTable ===
+                      table.id
+                    }
+                    onClick={() =>
+                      handleTableStatus(
+                        table.id,
+                        "AVAILABLE"
+                      )
+                    }
+                  >
+                    {updatingTable ===
+                    table.id
+                      ? "Updating..."
+                      : "Cleaning done"}
+                  </button>
+                )}
+              </article>
             ))}
-          </tbody>
-        </table>
-      )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

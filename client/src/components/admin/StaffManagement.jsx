@@ -1,42 +1,74 @@
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import api from "../../services/api";
 
 function StaffManagement() {
   // ========================================
-  // STATE - STAFF LIST
+  // STAFF
   // ========================================
 
-  const [staff, setStaff] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [staff, setStaff] =
+    useState([]);
+
+  const [loading, setLoading] =
+    useState(true);
+
+  const [error, setError] =
+    useState("");
 
   // ========================================
-  // STATE - ADD EMPLOYEE FORM
+  // FORM
   // ========================================
 
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    password: "",
-    role: "",
-    department: "",
-    shift: "",
-  });
+  const [formData, setFormData] =
+    useState({
+      name: "",
+      email: "",
+      phone: "",
+      password: "",
+      role: "",
+      department: "",
+      shift: "",
+    });
+
+  const [showPassword, setShowPassword] =
+    useState(false);
 
   // ========================================
-  // FETCH ALL STAFF
+  // FILTERS
+  // ========================================
+
+  const [searchQuery, setSearchQuery] =
+    useState("");
+
+  const [roleFilter, setRoleFilter] =
+    useState("ALL");
+
+  // ========================================
+  // FETCH STAFF
   // ========================================
 
   const fetchStaff = async () => {
     try {
       setError("");
 
-      const response = await api.get("/admin/staff");
+      const response =
+        await api.get(
+          "/admin/staff"
+        );
 
-      setStaff(response.data.staff);
+      setStaff(
+        response.data.staff
+      );
     } catch (error) {
-      console.error("Staff fetch error:", error);
+      console.error(
+        "Staff fetch error:",
+        error
+      );
 
       setError(
         error.response?.data?.message ||
@@ -52,11 +84,12 @@ function StaffManagement() {
   }, []);
 
   // ========================================
-  // FORM INPUT CHANGE
+  // FORM CHANGE
   // ========================================
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name, value } =
+      e.target;
 
     setFormData((prev) => ({
       ...prev,
@@ -65,146 +98,243 @@ function StaffManagement() {
   };
 
   // ========================================
-  // CREATE STAFF MEMBER
+  // CREATE EMPLOYEE
   // ========================================
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit =
+    async (e) => {
+      e.preventDefault();
 
-    try {
-      const response = await api.post(
-        "/admin/staff",
-        formData
+      try {
+        const response =
+          await api.post(
+            "/admin/staff",
+            formData
+          );
+
+        const newStaff =
+          response.data.staff;
+
+        // Backend create response is
+        // flattened. Convert it to the
+        // structure returned by GET.
+        const formattedStaff = {
+          id: newStaff.employeeId,
+
+          employeeCode:
+            newStaff.employeeCode,
+
+          department:
+            newStaff.department,
+
+          shift:
+            newStaff.shift,
+
+          user: {
+            id: newStaff.id,
+            name: newStaff.name,
+            email: newStaff.email,
+            phone: newStaff.phone,
+            role: newStaff.role,
+            status:
+              newStaff.status,
+          },
+        };
+
+        setStaff((prev) => [
+          ...prev,
+          formattedStaff,
+        ]);
+
+        setFormData({
+          name: "",
+          email: "",
+          phone: "",
+          password: "",
+          role: "",
+          department: "",
+          shift: "",
+        });
+
+        alert(
+          response.data.message
+        );
+      } catch (error) {
+        console.error(
+          "Create employee error:",
+          error
+        );
+
+        alert(
+          error.response?.data
+            ?.message ||
+            "Failed to create employee"
+        );
+      }
+    };
+
+  // ========================================
+  // DEACTIVATE
+  // ========================================
+
+  const handleDeactivate =
+    async (employeeId) => {
+      try {
+        const response =
+          await api.patch(
+            `/admin/staff/${employeeId}/deactivate`
+          );
+
+        setStaff((prev) =>
+          prev.map((employee) =>
+            employee.id ===
+            employeeId
+              ? {
+                  ...employee,
+
+                  user: {
+                    ...employee.user,
+                    status:
+                      "INACTIVE",
+                  },
+                }
+              : employee
+          )
+        );
+
+        alert(
+          response.data.message
+        );
+      } catch (error) {
+        console.error(
+          "Deactivate employee error:",
+          error
+        );
+
+        alert(
+          error.response?.data
+            ?.message ||
+            "Failed to deactivate employee"
+        );
+      }
+    };
+
+  // ========================================
+  // REACTIVATE
+  // ========================================
+
+  const handleReactivate =
+    async (employeeId) => {
+      try {
+        const response =
+          await api.patch(
+            `/admin/staff/${employeeId}/reactivate`
+          );
+
+        setStaff((prev) =>
+          prev.map((employee) =>
+            employee.id ===
+            employeeId
+              ? {
+                  ...employee,
+
+                  user: {
+                    ...employee.user,
+                    status:
+                      "ACTIVE",
+                  },
+                }
+              : employee
+          )
+        );
+
+        alert(
+          response.data.message
+        );
+      } catch (error) {
+        console.error(
+          "Reactivate employee error:",
+          error
+        );
+
+        alert(
+          error.response?.data
+            ?.message ||
+            "Failed to reactivate employee"
+        );
+      }
+    };
+
+  // ========================================
+  // FILTER STAFF
+  // ========================================
+
+  const filteredStaff =
+    useMemo(() => {
+      const query =
+        searchQuery
+          .trim()
+          .toLowerCase();
+
+      return staff.filter(
+        (employee) => {
+          const matchesRole =
+            roleFilter === "ALL" ||
+            employee.user.role ===
+              roleFilter;
+
+          const matchesSearch =
+            !query ||
+            employee.user.name
+              ?.toLowerCase()
+              .includes(query) ||
+            employee.user.email
+              ?.toLowerCase()
+              .includes(query) ||
+            employee.employeeCode
+              ?.toLowerCase()
+              .includes(query) ||
+            employee.department
+              ?.toLowerCase()
+              .includes(query);
+
+          return (
+            matchesRole &&
+            matchesSearch
+          );
+        }
       );
+    }, [
+      staff,
+      searchQuery,
+      roleFilter,
+    ]);
 
-      const newStaff = response.data.staff;
+  const activeStaff =
+    staff.filter(
+      (employee) =>
+        employee.user.status ===
+        "ACTIVE"
+    ).length;
 
-      // Backend create response is flattened,
-      // so convert it into same structure used
-      // by GET /admin/staff.
-      const formattedStaff = {
-        id: newStaff.employeeId,
-        employeeCode: newStaff.employeeCode,
-        department: newStaff.department,
-        shift: newStaff.shift,
+  // ========================================
+  // ROLE LABEL
+  // ========================================
 
-        user: {
-          id: newStaff.id,
-          name: newStaff.name,
-          email: newStaff.email,
-          phone: newStaff.phone,
-          role: newStaff.role,
-          status: newStaff.status,
-        },
-      };
-
-      // Update table instantly
-      setStaff((prev) => [
-        ...prev,
-        formattedStaff,
-      ]);
-
-      // Clear form
-      setFormData({
-        name: "",
-        email: "",
-        phone: "",
-        password: "",
-        role: "",
-        department: "",
-        shift: "",
-      });
-
-      alert(response.data.message);
-    } catch (error) {
-      console.error(
-        "Create employee error:",
-        error
-      );
-
-      alert(
-        error.response?.data?.message ||
-          "Failed to create employee"
-      );
+  const formatRole = (role) => {
+    if (role === "INVENTORY_STAFF") {
+      return "Inventory Staff";
     }
-  };
 
-  // ========================================
-  // DEACTIVATE STAFF
-  // ========================================
-
-  const handleDeactivate = async (employeeId) => {
-    try {
-      const response = await api.patch(
-        `/admin/staff/${employeeId}/deactivate`
-      );
-
-      setStaff((prev) =>
-        prev.map((employee) =>
-          employee.id === employeeId
-            ? {
-                ...employee,
-
-                user: {
-                  ...employee.user,
-                  status: "INACTIVE",
-                },
-              }
-            : employee
-        )
-      );
-
-      alert(response.data.message);
-    } catch (error) {
-      console.error(
-        "Deactivate employee error:",
-        error
-      );
-
-      alert(
-        error.response?.data?.message ||
-          "Failed to deactivate employee"
-      );
+    if (role === "CHEF") {
+      return "Chef";
     }
-  };
 
-  // ========================================
-  // REACTIVATE STAFF
-  // ========================================
-
-  const handleReactivate = async (employeeId) => {
-    try {
-      const response = await api.patch(
-        `/admin/staff/${employeeId}/reactivate`
-      );
-
-      setStaff((prev) =>
-        prev.map((employee) =>
-          employee.id === employeeId
-            ? {
-                ...employee,
-
-                user: {
-                  ...employee.user,
-                  status: "ACTIVE",
-                },
-              }
-            : employee
-        )
-      );
-
-      alert(response.data.message);
-    } catch (error) {
-      console.error(
-        "Reactivate employee error:",
-        error
-      );
-
-      alert(
-        error.response?.data?.message ||
-          "Failed to reactivate employee"
-      );
+    if (role === "WAITER") {
+      return "Waiter";
     }
+
+    return role;
   };
 
   // ========================================
@@ -212,259 +342,538 @@ function StaffManagement() {
   // ========================================
 
   return (
-    <section>
-      <hr />
+    <section className="manager-module staff-management">
+      {/* HEADER */}
 
-      <h2>Staff Management</h2>
+      <div className="manager-section-heading">
+        <div>
+          <span>
+            PEOPLE & ACCESS
+          </span>
+
+          <h2>
+            Staff management
+          </h2>
+
+          <p>
+            Create employee accounts,
+            assign restaurant roles and
+            control staff access.
+          </p>
+        </div>
+
+        <div className="module-stat">
+          <strong>
+            {activeStaff}
+          </strong>
+
+          <span>
+            active staff
+          </span>
+        </div>
+      </div>
 
       {/* =====================================
-          ADD EMPLOYEE
+          STAFF SUMMARY
       ====================================== */}
 
-      <h3>Add Employee</h3>
+      <div className="staff-summary-grid">
+        <article>
+          <span>
+            TOTAL STAFF
+          </span>
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label>Name</label>
-          <br />
+          <strong>
+            {staff.length}
+          </strong>
+        </article>
 
-          <input
-            type="text"
-            name="name"
-            placeholder="Employee name"
-            value={formData.name}
-            onChange={handleChange}
-            required
-          />
-        </div>
+        <article>
+          <span>
+            ACTIVE
+          </span>
 
-        <br />
+          <strong>
+            {activeStaff}
+          </strong>
+        </article>
 
-        <div>
-          <label>Email</label>
-          <br />
+        <article>
+          <span>
+            CHEFS
+          </span>
 
-          <input
-            type="email"
-            name="email"
-            placeholder="Employee email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-          />
-        </div>
+          <strong>
+            {
+              staff.filter(
+                (employee) =>
+                  employee.user
+                    .role === "CHEF"
+              ).length
+            }
+          </strong>
+        </article>
 
-        <br />
+        <article>
+          <span>
+            SERVICE
+          </span>
 
-        <div>
-          <label>Phone</label>
-          <br />
+          <strong>
+            {
+              staff.filter(
+                (employee) =>
+                  employee.user
+                    .role ===
+                  "WAITER"
+              ).length
+            }
+          </strong>
+        </article>
 
-          <input
-            type="text"
-            name="phone"
-            placeholder="Phone number"
-            value={formData.phone}
-            onChange={handleChange}
-          />
-        </div>
+        <article>
+          <span>
+            INVENTORY
+          </span>
 
-        <br />
-
-        <div>
-          <label>Password</label>
-          <br />
-
-          <input
-            type="password"
-            name="password"
-            placeholder="Temporary password"
-            value={formData.password}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <br />
-
-        <div>
-          <label>Role</label>
-          <br />
-
-          <select
-            name="role"
-            value={formData.role}
-            onChange={handleChange}
-            required
-          >
-            <option value="">
-              Select Role
-            </option>
-
-            <option value="CHEF">
-              Chef
-            </option>
-
-            <option value="WAITER">
-              Waiter
-            </option>
-
-            <option value="INVENTORY_STAFF">
-              Inventory Staff
-            </option>
-          </select>
-        </div>
-
-        <br />
-
-        <div>
-          <label>Department</label>
-          <br />
-
-          <input
-            type="text"
-            name="department"
-            placeholder="e.g. Kitchen"
-            value={formData.department}
-            onChange={handleChange}
-          />
-        </div>
-
-        <br />
-
-        <div>
-          <label>Shift</label>
-          <br />
-
-          <select
-            name="shift"
-            value={formData.shift}
-            onChange={handleChange}
-          >
-            <option value="">
-              Select Shift
-            </option>
-
-            <option value="Morning">
-              Morning
-            </option>
-
-            <option value="Evening">
-              Evening
-            </option>
-
-            <option value="Night">
-              Night
-            </option>
-          </select>
-        </div>
-
-        <br />
-
-        <button type="submit">
-          Add Employee
-        </button>
-      </form>
-
-      <hr />
+          <strong>
+            {
+              staff.filter(
+                (employee) =>
+                  employee.user
+                    .role ===
+                  "INVENTORY_STAFF"
+              ).length
+            }
+          </strong>
+        </article>
+      </div>
 
       {/* =====================================
-          STAFF LIST
+          CREATE EMPLOYEE
       ====================================== */}
 
-      <h3>Staff Members</h3>
+      <div className="manager-panel">
+        <div className="manager-panel-head">
+          <div>
+            <span>
+              NEW EMPLOYEE
+            </span>
 
-      {loading && (
-        <p>Loading staff...</p>
-      )}
+            <h3>
+              Add staff member
+            </h3>
+          </div>
 
-      {error && (
-        <p>{error}</p>
-      )}
+          <small>
+            Role-based access
+          </small>
+        </div>
 
-      {!loading &&
-        !error &&
-        staff.length === 0 && (
-          <p>No staff members found.</p>
+        <form
+          className="staff-create-form"
+          onSubmit={handleSubmit}
+        >
+          <div className="manager-form-field">
+            <label>
+              Full name
+            </label>
+
+            <input
+              type="text"
+              name="name"
+              placeholder="Employee name"
+              value={formData.name}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="manager-form-field">
+            <label>
+              Email
+            </label>
+
+            <input
+              type="email"
+              name="email"
+              placeholder="employee@dineflow.com"
+              value={formData.email}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="manager-form-field">
+            <label>
+              Phone
+            </label>
+
+            <input
+              type="text"
+              name="phone"
+              placeholder="Phone number"
+              value={formData.phone}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="manager-form-field">
+            <label>
+              Temporary password
+            </label>
+
+            <div className="manager-password-field">
+              <input
+                type={
+                  showPassword
+                    ? "text"
+                    : "password"
+                }
+                name="password"
+                placeholder="Temporary password"
+                value={
+                  formData.password
+                }
+                onChange={handleChange}
+                required
+              />
+
+              <button
+                type="button"
+                onClick={() =>
+                  setShowPassword(
+                    (current) =>
+                      !current
+                  )
+                }
+              >
+                {showPassword
+                  ? "Hide"
+                  : "Show"}
+              </button>
+            </div>
+          </div>
+
+          <div className="manager-form-field">
+            <label>
+              Role
+            </label>
+
+            <select
+              name="role"
+              value={formData.role}
+              onChange={handleChange}
+              required
+            >
+              <option value="">
+                Select role
+              </option>
+
+              <option value="CHEF">
+                Chef
+              </option>
+
+              <option value="WAITER">
+                Waiter
+              </option>
+
+              <option value="INVENTORY_STAFF">
+                Inventory Staff
+              </option>
+            </select>
+          </div>
+
+          <div className="manager-form-field">
+            <label>
+              Department
+            </label>
+
+            <input
+              type="text"
+              name="department"
+              placeholder="e.g. Kitchen"
+              value={
+                formData.department
+              }
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="manager-form-field">
+            <label>
+              Shift
+            </label>
+
+            <select
+              name="shift"
+              value={formData.shift}
+              onChange={handleChange}
+            >
+              <option value="">
+                Select shift
+              </option>
+
+              <option value="Morning">
+                Morning
+              </option>
+
+              <option value="Evening">
+                Evening
+              </option>
+
+              <option value="Night">
+                Night
+              </option>
+            </select>
+          </div>
+
+          <div className="staff-form-submit">
+            <div>
+              <span>
+                EMPLOYEE ACCOUNT
+              </span>
+
+              <p>
+                Login access will be
+                controlled by the selected
+                role.
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              className="manager-primary-action"
+            >
+              Add employee
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* =====================================
+          STAFF DIRECTORY
+      ====================================== */}
+
+      <div className="manager-panel">
+        <div className="manager-panel-head">
+          <div>
+            <span>
+              DIRECTORY
+            </span>
+
+            <h3>
+              Staff members
+            </h3>
+          </div>
+
+          <small>
+            {staff.length} total
+          </small>
+        </div>
+
+        <div className="staff-toolbar">
+          <div className="manager-search">
+            <span>⌕</span>
+
+            <input
+              type="search"
+              placeholder="Search staff..."
+              value={searchQuery}
+              onChange={(e) =>
+                setSearchQuery(
+                  e.target.value
+                )
+              }
+            />
+          </div>
+
+          <div className="staff-role-filter">
+            {[
+              ["ALL", "All"],
+              ["CHEF", "Chef"],
+              ["WAITER", "Waiter"],
+              [
+                "INVENTORY_STAFF",
+                "Inventory",
+              ],
+            ].map(
+              ([value, label]) => (
+                <button
+                  type="button"
+                  key={value}
+                  className={
+                    roleFilter === value
+                      ? "active"
+                      : ""
+                  }
+                  onClick={() =>
+                    setRoleFilter(value)
+                  }
+                >
+                  {label}
+                </button>
+              )
+            )}
+          </div>
+        </div>
+
+        {loading && (
+          <div className="manager-empty-state">
+            Loading staff...
+          </div>
         )}
 
-      {!loading &&
-        !error &&
-        staff.length > 0 && (
-          <table
-            border="1"
-            cellPadding="10"
-          >
-            <thead>
-              <tr>
-                <th>Employee Code</th>
-                <th>Name</th>
-                <th>Role</th>
-                <th>Department</th>
-                <th>Shift</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {staff.map((employee) => (
-                <tr key={employee.id}>
-                  <td>
-                    {employee.employeeCode}
-                  </td>
-
-                  <td>
-                    {employee.user.name}
-                  </td>
-
-                  <td>
-                    {employee.user.role}
-                  </td>
-
-                  <td>
-                    {employee.department || "-"}
-                  </td>
-
-                  <td>
-                    {employee.shift || "-"}
-                  </td>
-
-                  <td>
-                    {employee.user.status}
-                  </td>
-
-                  <td>
-                    {employee.user.status ===
-                    "ACTIVE" ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleDeactivate(
-                            employee.id
-                          )
-                        }
-                      >
-                        Deactivate
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleReactivate(
-                            employee.id
-                          )
-                        }
-                      >
-                        Reactivate
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {error && (
+          <div className="manager-error-inline">
+            {error}
+          </div>
         )}
+
+        {!loading &&
+          !error &&
+          filteredStaff.length ===
+            0 && (
+            <div className="manager-empty-state">
+              No matching staff
+              members found.
+            </div>
+          )}
+
+        {!loading &&
+          !error &&
+          filteredStaff.length >
+            0 && (
+            <div className="manager-table-wrap">
+              <table className="manager-table staff-table">
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th>Code</th>
+                    <th>Role</th>
+                    <th>Department</th>
+                    <th>Shift</th>
+                    <th>Status</th>
+                    <th />
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {filteredStaff.map(
+                    (employee) => (
+                      <tr
+                        key={
+                          employee.id
+                        }
+                      >
+                        <td>
+                          <div className="staff-person">
+                            <div className="staff-avatar">
+                              {employee.user.name
+                                ?.charAt(0)
+                                ?.toUpperCase()}
+                            </div>
+
+                            <span>
+                              <strong>
+                                {
+                                  employee
+                                    .user
+                                    .name
+                                }
+                              </strong>
+
+                              <small>
+                                {
+                                  employee
+                                    .user
+                                    .email
+                                }
+                              </small>
+                            </span>
+                          </div>
+                        </td>
+
+                        <td>
+                          <span className="employee-code">
+                            {
+                              employee.employeeCode
+                            }
+                          </span>
+                        </td>
+
+                        <td>
+                          {formatRole(
+                            employee.user
+                              .role
+                          )}
+                        </td>
+
+                        <td>
+                          {employee.department ||
+                            "—"}
+                        </td>
+
+                        <td>
+                          {employee.shift ||
+                            "—"}
+                        </td>
+
+                        <td>
+                          <span
+                            className={`manager-status ${
+                              employee.user
+                                .status ===
+                              "ACTIVE"
+                                ? "success"
+                                : "neutral"
+                            }`}
+                          >
+                            {
+                              employee
+                                .user
+                                .status
+                            }
+                          </span>
+                        </td>
+
+                        <td>
+                          {employee.user
+                            .status ===
+                          "ACTIVE" ? (
+                            <button
+                              type="button"
+                              className="manager-danger-action"
+                              onClick={() =>
+                                handleDeactivate(
+                                  employee.id
+                                )
+                              }
+                            >
+                              Deactivate
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="manager-table-action"
+                              onClick={() =>
+                                handleReactivate(
+                                  employee.id
+                                )
+                              }
+                            >
+                              Reactivate
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+      </div>
     </section>
   );
 }

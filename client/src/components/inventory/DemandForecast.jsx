@@ -4,10 +4,6 @@ import api from "../../services/api";
 function DemandForecast({
   allowReorder = false,
 }) {
-  // ========================================
-  // STATE - FORECAST
-  // ========================================
-
   const [methodology, setMethodology] =
     useState(null);
 
@@ -26,21 +22,11 @@ function DemandForecast({
   const [error, setError] =
     useState("");
 
-  // ========================================
-  // STATE - PROCUREMENT AWARENESS
-  //
-  // Contains only active procurement:
-  // - PENDING
-  // - APPROVED
-  //
-  // RECEIVED / REJECTED requests are no
-  // longer considered active.
-  // ========================================
+  const [
+    activeReorders,
+    setActiveReorders,
+  ] = useState([]);
 
-  const [activeReorders, setActiveReorders] =
-    useState([]);
-
-  // Inventory item currently creating reorder
   const [
     creatingReorderFor,
     setCreatingReorderFor,
@@ -89,49 +75,42 @@ function DemandForecast({
   };
 
   // ========================================
-  // FETCH ACTIVE PROCUREMENT REQUESTS
-  //
-  // Only Inventory Staff calls this endpoint.
-  //
-  // Manager can view forecast but cannot
-  // create procurement requests here.
+  // ACTIVE PROCUREMENT
+  // Inventory staff only
   // ========================================
 
-  const fetchActiveReorders = async () => {
-    if (!allowReorder) {
-      return;
-    }
+  const fetchActiveReorders =
+    async () => {
+      if (!allowReorder) {
+        return;
+      }
 
-    try {
-      const response = await api.get(
-        "/reorders/my-requests"
-      );
+      try {
+        const response =
+          await api.get(
+            "/reorders/my-requests"
+          );
 
-      const active =
-        response.data.reorderRequests.filter(
-          (request) =>
-            request.status === "PENDING" ||
-            request.status === "APPROVED"
+        const active =
+          response.data.reorderRequests.filter(
+            (request) =>
+              request.status ===
+                "PENDING" ||
+              request.status ===
+                "APPROVED"
+          );
+
+        setActiveReorders(active);
+      } catch (error) {
+        console.error(
+          "Active reorder fetch error:",
+          error
         );
-
-      setActiveReorders(active);
-    } catch (error) {
-      console.error(
-        "Active reorder fetch error:",
-        error
-      );
-    }
-  };
+      }
+    };
 
   // ========================================
-  // AUTO-SYNC
-  //
-  // Every 5 seconds:
-  // - Forecast recalculates
-  // - Procurement status refreshes
-  //
-  // This means Manager approval / delivery
-  // appears without manual page refresh.
+  // AUTO SYNC
   // ========================================
 
   useEffect(() => {
@@ -141,21 +120,23 @@ function DemandForecast({
       fetchActiveReorders();
     }
 
-    const interval = setInterval(() => {
-      fetchForecast();
+    const interval = setInterval(
+      () => {
+        fetchForecast();
 
-      if (allowReorder) {
-        fetchActiveReorders();
-      }
-    }, 5000);
+        if (allowReorder) {
+          fetchActiveReorders();
+        }
+      },
+      5000
+    );
 
-    return () => {
+    return () =>
       clearInterval(interval);
-    };
   }, [allowReorder]);
 
   // ========================================
-  // FIND ACTIVE REORDER FOR INGREDIENT
+  // ACTIVE REORDER
   // ========================================
 
   const getActiveReorder = (
@@ -169,13 +150,7 @@ function DemandForecast({
   };
 
   // ========================================
-  // CREATE FORECAST-BASED REORDER
-  //
-  // Quantity comes directly from forecasting
-  // engine's recommended reorder amount.
-  //
-  // Backend still provides duplicate
-  // protection as a second safety layer.
+  // CREATE FORECAST REORDER
   // ========================================
 
   const handleCreateForecastReorder =
@@ -191,7 +166,6 @@ function DemandForecast({
         return;
       }
 
-      // Frontend duplicate protection
       const existingActiveRequest =
         getActiveReorder(
           forecast.inventoryItemId
@@ -210,24 +184,25 @@ function DemandForecast({
           forecast.inventoryItemId
         );
 
-        const response = await api.post(
-          "/reorders",
-          {
-            inventoryItemId:
-              forecast.inventoryItemId,
+        const response =
+          await api.post(
+            "/reorders",
+            {
+              inventoryItemId:
+                forecast.inventoryItemId,
 
-            quantity:
-              forecast.recommendedReorder,
+              quantity:
+                forecast.recommendedReorder,
 
-            note:
-              `7-day demand forecast reorder — ${forecast.riskLevel} risk`,
-          }
+              note:
+                `7-day demand forecast reorder — ${forecast.riskLevel} risk`,
+            }
+          );
+
+        alert(
+          response.data.message
         );
 
-        alert(response.data.message);
-
-        // Immediately update procurement status.
-        // No need to wait for next 5-sec poll.
         await fetchActiveReorders();
       } catch (error) {
         console.error(
@@ -236,264 +211,267 @@ function DemandForecast({
         );
 
         alert(
-          error.response?.data?.message ||
+          error.response?.data
+            ?.message ||
             "Failed to create forecast reorder request"
         );
       } finally {
-        setCreatingReorderFor(null);
+        setCreatingReorderFor(
+          null
+        );
       }
     };
 
   // ========================================
-  // RISK DISPLAY
+  // HELPERS
   // ========================================
 
-  const getRiskLabel = (
-    riskLevel
-  ) => {
-    switch (riskLevel) {
+  const riskLabel = (risk) => {
+    switch (risk) {
       case "HIGH":
-        return "🔴 HIGH";
+        return "High risk";
 
       case "MEDIUM":
-        return "⚠️ MEDIUM";
+        return "Medium risk";
 
       case "LOW":
-        return "✅ LOW";
+        return "Low risk";
 
       default:
-        return "ℹ️ NO DATA";
+        return "No data";
     }
   };
 
   // ========================================
-  // INSIGHT DISPLAY
+  // STATES
   // ========================================
 
-  const getInsightIcon = (
-    level
-  ) => {
-    switch (level) {
-      case "HIGH":
-        return "🔴";
+  if (loading) {
+    return (
+      <section className="manager-loading-card">
+        <span>PREDICTIVE PLANNING</span>
 
-      case "MEDIUM":
-        return "⚠️";
+        <h2>
+          Generating demand forecast...
+        </h2>
+      </section>
+    );
+  }
 
-      case "HEALTHY":
-        return "✅";
+  if (error) {
+    return (
+      <section className="manager-error-card">
+        <span>FORECAST</span>
 
-      default:
-        return "ℹ️";
-    }
-  };
+        <h2>
+          Forecast unavailable.
+        </h2>
+
+        <p>{error}</p>
+
+        <button
+          type="button"
+          onClick={fetchForecast}
+        >
+          Try again
+        </button>
+      </section>
+    );
+  }
+
+  if (!summary || !methodology) {
+    return null;
+  }
 
   // ========================================
   // UI
   // ========================================
 
   return (
-    <section>
-      <hr />
+    <section className="manager-module demand-forecast">
+      <div className="manager-section-heading">
+        <div>
+          <span>
+            PREDICTIVE PLANNING
+          </span>
 
-      <h2>
-        Predictive Demand Forecast
-      </h2>
+          <h2>
+            Demand forecast
+          </h2>
 
-      <p>
-        Consumption-based inventory planning
-        for upcoming demand.
-      </p>
+          <p>
+            Consumption-based inventory
+            planning for upcoming demand
+            and shortage risk.
+          </p>
+        </div>
 
-      {loading && (
-        <p>
-          Generating demand forecast...
-        </p>
+        <div className="live-indicator">
+          <i />
+          Live
+        </div>
+      </div>
+
+      {/* SUMMARY */}
+
+      <div className="forecast-summary-grid">
+        <article>
+          <span>TOTAL ITEMS</span>
+
+          <strong>
+            {summary.totalItems}
+          </strong>
+        </article>
+
+        <article className="danger">
+          <span>HIGH RISK</span>
+
+          <strong>
+            {summary.highRiskItems}
+          </strong>
+        </article>
+
+        <article className="warning">
+          <span>MEDIUM RISK</span>
+
+          <strong>
+            {summary.mediumRiskItems}
+          </strong>
+        </article>
+
+        <article className="healthy">
+          <span>LOW RISK</span>
+
+          <strong>
+            {summary.lowRiskItems}
+          </strong>
+        </article>
+
+        <article>
+          <span>REORDER ADVISED</span>
+
+          <strong>
+            {
+              summary.reorderRecommendedItems
+            }
+          </strong>
+        </article>
+      </div>
+
+      {/* MODEL */}
+
+      <div className="forecast-method-grid">
+        <div>
+          <span>ANALYSIS WINDOW</span>
+
+          <strong>
+            {
+              methodology.analysisWindowDays
+            }{" "}
+            days
+          </strong>
+        </div>
+
+        <div>
+          <span>FORECAST HORIZON</span>
+
+          <strong>
+            {methodology.forecastDays}{" "}
+            days
+          </strong>
+        </div>
+
+        <div>
+          <span>MODEL</span>
+
+          <strong>
+            Recent Average Consumption
+          </strong>
+        </div>
+
+        <div>
+          <span>SAFETY STOCK</span>
+
+          <strong>
+            Inventory Minimum Stock
+          </strong>
+        </div>
+      </div>
+
+      {/* INSIGHT */}
+
+      {insight && (
+        <div
+          className={`manager-insight-card insight-${insight.level.toLowerCase()}`}
+        >
+          <div className="insight-dot" />
+
+          <div>
+            <span>
+              FORECAST INSIGHT ·{" "}
+              {insight.level}
+            </span>
+
+            <p>
+              {insight.message}
+            </p>
+          </div>
+        </div>
       )}
 
-      {error && (
-        <p>{error}</p>
-      )}
+      {/* FORECAST TABLE */}
 
-      {!loading &&
-        !error &&
-        summary &&
-        methodology && (
-          <>
-            {/* =================================
-                METHODOLOGY
-            ================================= */}
+      <div className="manager-panel">
+        <div className="manager-panel-head">
+          <div>
+            <span>
+              INGREDIENT FORECAST
+            </span>
 
             <h3>
-              Forecast Method
+              Upcoming demand
             </h3>
+          </div>
 
-            <p>
-              Analysis Window:{" "}
-              <strong>
-                {
-                  methodology.analysisWindowDays
-                }{" "}
-                days
-              </strong>
-            </p>
+          <small>
+            {forecasts.length} items
+          </small>
+        </div>
 
-            <p>
-              Forecast Horizon:{" "}
-              <strong>
-                {
-                  methodology.forecastDays
-                }{" "}
-                days
-              </strong>
-            </p>
-
-            <p>
-              Model:{" "}
-              <strong>
-                Recent Average Consumption
-              </strong>
-            </p>
-
-            <p>
-              Safety Stock:{" "}
-              <strong>
-                Inventory Minimum Stock
-              </strong>
-            </p>
-
-            {/* =================================
-                SUMMARY
-            ================================= */}
-
-            <h3>
-              Forecast Summary
-            </h3>
-
-            <p>
-              Total Items:{" "}
-              <strong>
-                {summary.totalItems}
-              </strong>
-            </p>
-
-            <p>
-              High Risk:{" "}
-              <strong>
-                {summary.highRiskItems}
-              </strong>
-            </p>
-
-            <p>
-              Medium Risk:{" "}
-              <strong>
-                {summary.mediumRiskItems}
-              </strong>
-            </p>
-
-            <p>
-              Low Risk:{" "}
-              <strong>
-                {summary.lowRiskItems}
-              </strong>
-            </p>
-
-            <p>
-              Insufficient Usage Data:{" "}
-              <strong>
-                {summary.noDataItems}
-              </strong>
-            </p>
-
-            <p>
-              Reorder Recommended:{" "}
-              <strong>
-                {
-                  summary.reorderRecommendedItems
-                }
-              </strong>
-            </p>
-
-            {/* =================================
-                OVERALL INSIGHT
-            ================================= */}
-
-            {insight && (
-              <>
-                <h3>
-                  Forecast Insight
-                </h3>
-
-                <p>
-                  {getInsightIcon(
-                    insight.level
-                  )}{" "}
-                  <strong>
-                    {insight.level}
-                  </strong>
-                </p>
-
-                <p>
-                  {insight.message}
-                </p>
-              </>
-            )}
-
-            <hr />
-
-            {/* =================================
-                INGREDIENT FORECAST
-            ================================= */}
-
-            <h3>
-              Ingredient Forecast
-            </h3>
-
-            <table
-              border="1"
-              cellPadding="10"
-            >
+        {forecasts.length === 0 ? (
+          <div className="manager-empty-state">
+            No forecast data available.
+          </div>
+        ) : (
+          <div className="manager-table-wrap">
+            <table className="manager-table forecast-table">
               <thead>
                 <tr>
+                  <th>Ingredient</th>
+                  <th>Current</th>
+                  <th>Avg / Day</th>
                   <th>
-                    Ingredient
+                    Forecast Demand
                   </th>
-
-                  <th>
-                    Current
-                  </th>
-
-                  <th>
-                    Avg / Day
-                  </th>
-
-                  <th>
-                    7-Day Demand
-                  </th>
-
                   <th>
                     Projected Stock
                   </th>
-
                   <th>
                     Safety Stock
                   </th>
-
                   <th>
-                    Expected Shortage
+                    Shortage
                   </th>
-
                   <th>
-                    Recommended Reorder
+                    Recommended
                   </th>
+                  <th>Risk</th>
 
-                  <th>
-                    Risk
-                  </th>
-
-                  <th>
-                    Procurement Status
-                  </th>
+                  {allowReorder && (
+                    <th>
+                      Procurement
+                    </th>
+                  )}
                 </tr>
               </thead>
 
@@ -512,22 +490,24 @@ function DemandForecast({
                         }
                       >
                         <td>
-                          {forecast.name}
+                          <strong>
+                            {
+                              forecast.name
+                            }
+                          </strong>
                         </td>
 
                         <td>
                           {Number(
                             forecast.currentStock
-                          ).toFixed(3)}
-                          {" "}
+                          ).toFixed(3)}{" "}
                           {forecast.unit}
                         </td>
 
                         <td>
                           {Number(
                             forecast.averageDailyConsumption
-                          ).toFixed(3)}
-                          {" "}
+                          ).toFixed(3)}{" "}
                           {forecast.unit}
                           /day
                         </td>
@@ -535,32 +515,28 @@ function DemandForecast({
                         <td>
                           {Number(
                             forecast.forecastDemand
-                          ).toFixed(3)}
-                          {" "}
+                          ).toFixed(3)}{" "}
                           {forecast.unit}
                         </td>
 
                         <td>
                           {Number(
                             forecast.projectedStockAfterForecast
-                          ).toFixed(3)}
-                          {" "}
+                          ).toFixed(3)}{" "}
                           {forecast.unit}
                         </td>
 
                         <td>
                           {Number(
                             forecast.safetyStock
-                          ).toFixed(3)}
-                          {" "}
+                          ).toFixed(3)}{" "}
                           {forecast.unit}
                         </td>
 
                         <td>
                           {Number(
                             forecast.expectedShortage
-                          ).toFixed(3)}
-                          {" "}
+                          ).toFixed(3)}{" "}
                           {forecast.unit}
                         </td>
 
@@ -568,80 +544,79 @@ function DemandForecast({
                           <strong>
                             {Number(
                               forecast.recommendedReorder
-                            ).toFixed(3)}
-                            {" "}
-                            {forecast.unit}
+                            ).toFixed(3)}{" "}
+                            {
+                              forecast.unit
+                            }
                           </strong>
                         </td>
 
                         <td>
-                          <strong>
-                            {getRiskLabel(
+                          <span
+                            className={`manager-status risk-${forecast.riskLevel.toLowerCase()}`}
+                          >
+                            {riskLabel(
                               forecast.riskLevel
                             )}
-                          </strong>
+                          </span>
                         </td>
 
-                        <td>
-                          {/* Manager view */}
-                          {!allowReorder ? (
-                            "-"
-                          ) : activeReorder
+                        {allowReorder && (
+                          <td>
+                            {activeReorder
                               ?.status ===
                             "PENDING" ? (
-                            <strong>
-                              ⏳ Reorder Pending
-                            </strong>
-                          ) : activeReorder
-                              ?.status ===
-                            "APPROVED" ? (
-                            <strong>
-                              ✅ Approved —
-                              Awaiting Delivery
-                            </strong>
-                          ) : forecast.recommendedReorder >
-                            0 ? (
-                            <button
-                              type="button"
-                              disabled={
-                                creatingReorderFor ===
+                              <span className="manager-status warning">
+                                Pending
+                              </span>
+                            ) : activeReorder
+                                ?.status ===
+                              "APPROVED" ? (
+                              <span className="manager-status success">
+                                Awaiting
+                                delivery
+                              </span>
+                            ) : forecast.recommendedReorder >
+                              0 ? (
+                              <button
+                                type="button"
+                                className="manager-table-action"
+                                disabled={
+                                  creatingReorderFor ===
+                                  forecast.inventoryItemId
+                                }
+                                onClick={() =>
+                                  handleCreateForecastReorder(
+                                    forecast
+                                  )
+                                }
+                              >
+                                {creatingReorderFor ===
                                 forecast.inventoryItemId
-                              }
-                              onClick={() =>
-                                handleCreateForecastReorder(
-                                  forecast
-                                )
-                              }
-                            >
-                              {creatingReorderFor ===
-                              forecast.inventoryItemId
-                                ? "Creating..."
-                                : "Create Forecast Reorder"}
-                            </button>
-                          ) : (
-                            "-"
-                          )}
-                        </td>
+                                  ? "Creating..."
+                                  : "Create reorder"}
+                              </button>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                        )}
                       </tr>
                     );
                   }
                 )}
               </tbody>
             </table>
-
-            <br />
-
-            <p>
-              <small>
-                Forecasts are based on
-                available recent consumption
-                history. Accuracy improves as
-                more operational data is
-                collected.
-              </small>
-            </p>
-          </>
+          </div>
         )}
+
+        <p className="forecast-disclaimer">
+          Forecast accuracy improves as
+          more recent operational
+          consumption data becomes
+          available.
+        </p>
+      </div>
     </section>
   );
 }

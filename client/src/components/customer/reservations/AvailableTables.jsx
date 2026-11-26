@@ -3,61 +3,95 @@ function AvailableTables({
   availableTables,
   onReserve,
 }) {
-  // Do not display anything until customer
-  // has performed an availability search.
   if (!availabilityChecked) {
     return null;
   }
 
+  if (availableTables.length === 0) {
+    return (
+      <section className="available-tables">
+        <div className="availability-empty">
+          <span>AVAILABILITY</span>
+
+          <h3>
+            No tables found.
+          </h3>
+
+          <p>
+            No table currently matches this
+            guest count and time. Try another
+            dining time above.
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <section>
-      <br />
+    <section className="available-tables">
+      <div className="available-tables-head">
+        <div>
+          <span>
+            AVAILABLE NOW
+          </span>
 
-      <h3>Available Tables</h3>
+          <h3>
+            Choose your table.
+          </h3>
+        </div>
 
-      {/* No tables available */}
-      {availableTables.length === 0 ? (
         <p>
-          No tables are available for this
-          time and guest count.
+          {availableTables.length}{" "}
+          {availableTables.length === 1
+            ? "table fits"
+            : "tables fit"}{" "}
+          your selection.
         </p>
-      ) : (
-        <table
-          border="1"
-          cellPadding="10"
-        >
-          <thead>
-            <tr>
-              <th>Table</th>
-              <th>Capacity</th>
-              <th>Action</th>
-            </tr>
-          </thead>
+      </div>
 
-          <tbody>
-            {availableTables.map((table) => (
-              <tr key={table.id}>
-                <td>{table.number}</td>
+      <div className="available-table-grid">
+        {availableTables.map((table) => (
+          <article
+            className="available-table-card"
+            key={table.id}
+          >
+            <div className="table-visual">
+              <span>
+                {table.number}
+              </span>
 
-                <td>
-                  {table.capacity} guests
-                </td>
+              <i />
+            </div>
 
-                <td>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onReserve(table.id)
-                    }
-                  >
-                    Reserve
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+            <div className="table-info">
+              <span>
+                TABLE
+              </span>
+
+              <h4>
+                {table.number}
+              </h4>
+
+              <p>
+                Up to {table.capacity}{" "}
+                {table.capacity === 1
+                  ? "guest"
+                  : "guests"}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              className="reserve-table-button"
+              onClick={() =>
+                onReserve(table.id)
+              }
+            >
+              Reserve
+            </button>
+          </article>
+        ))}
+      </div>
     </section>
   );
 }

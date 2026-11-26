@@ -6,12 +6,9 @@ function OperationsAnalytics() {
   // STATE
   // ========================================
 
-  const [data, setData] =
-    useState(null);
-
+  const [data, setData] = useState(null);
   const [loading, setLoading] =
     useState(true);
-
   const [error, setError] =
     useState("");
 
@@ -44,7 +41,7 @@ function OperationsAnalytics() {
   };
 
   // ========================================
-  // AUTO-SYNC
+  // AUTO SYNC - EVERY 5 SECONDS
   // ========================================
 
   useEffect(() => {
@@ -60,52 +57,63 @@ function OperationsAnalytics() {
   }, []);
 
   // ========================================
-  // ATTENTION ICON
+  // HELPERS
   // ========================================
 
-  const getAttentionIcon = (level) => {
+  const formatMoney = (value) => {
+    return `₹${Number(value || 0).toFixed(2)}`;
+  };
+
+  const getAttentionClass = (level) => {
     switch (level) {
       case "HIGH":
-        return "🔴";
+        return "high";
 
       case "MEDIUM":
-        return "⚠️";
+        return "medium";
 
       default:
-        return "ℹ️";
+        return "low";
     }
   };
 
   // ========================================
-  // UI
+  // STATES
   // ========================================
 
   if (loading) {
     return (
-      <section>
-        <hr />
+      <section className="manager-loading-card">
+        <span>LIVE OPERATIONS</span>
 
         <h2>
-          Operations Analytics
+          Preparing your dashboard...
         </h2>
 
-        <p>
-          Loading operations analytics...
-        </p>
+        <div className="manager-loading-line">
+          <i />
+        </div>
       </section>
     );
   }
 
   if (error) {
     return (
-      <section>
-        <hr />
+      <section className="manager-error-card">
+        <span>OPERATIONS</span>
 
         <h2>
-          Operations Analytics
+          Analytics unavailable.
         </h2>
 
         <p>{error}</p>
+
+        <button
+          type="button"
+          onClick={fetchOperations}
+        >
+          Try again
+        </button>
       </section>
     );
   }
@@ -123,385 +131,589 @@ function OperationsAnalytics() {
     attention,
   } = data;
 
+  const activeOrders =
+    Number(orders.pending || 0) +
+    Number(orders.accepted || 0) +
+    Number(orders.preparing || 0) +
+    Number(orders.ready || 0);
+
+  const activeReservations =
+    Number(reservations.confirmed || 0) +
+    Number(reservations.seated || 0);
+
+  const inventoryIssues =
+    Number(inventory.lowStockItems || 0) +
+    Number(inventory.outOfStockItems || 0);
+
+  const topDishes = [
+    ...(menu.performance || []),
+  ]
+    .sort(
+      (a, b) =>
+        Number(b.revenue) -
+        Number(a.revenue)
+    )
+    .slice(0, 5);
+
   return (
-    <section>
-      <hr />
-
-      <h2>
-        Operations Analytics
-      </h2>
-
-      <p>
-        Live operational overview for
-        DineFlow management.
-      </p>
-
+    <section className="operations-dashboard">
       {/* =====================================
-          OPERATIONAL ATTENTION
+          OVERVIEW HEADING
       ====================================== */}
 
-      <h3>
-        Operational Attention
-      </h3>
+      <div className="manager-section-heading">
+        <div>
+          <span>LIVE OPERATIONS</span>
 
-      {attention.length === 0 ? (
-        <p>
-          ✅ No immediate operational
-          issues require attention.
-        </p>
-      ) : (
-        attention.map(
-          (item, index) => (
-            <div
-              key={`${item.type}-${index}`}
-            >
+          <h2>
+            Restaurant overview
+          </h2>
+
+          <p>
+            Live operational data refreshes
+            automatically every five seconds.
+          </p>
+        </div>
+
+        <div className="live-indicator">
+          <i />
+          Live
+        </div>
+      </div>
+
+      {/* =====================================
+          PRIMARY KPIs
+      ====================================== */}
+
+      <div className="manager-kpi-grid">
+        <article className="manager-kpi-card">
+          <div className="kpi-top">
+            <span>ACTIVE ORDERS</span>
+            <i>01</i>
+          </div>
+
+          <strong>{activeOrders}</strong>
+
+          <p>
+            {orders.total} total orders
+          </p>
+        </article>
+
+        <article className="manager-kpi-card">
+          <div className="kpi-top">
+            <span>SERVED REVENUE</span>
+            <i>02</i>
+          </div>
+
+          <strong className="money-kpi">
+            {formatMoney(
+              orders.servedRevenue
+            )}
+          </strong>
+
+          <p>
+            {orders.served} served orders
+          </p>
+        </article>
+
+        <article className="manager-kpi-card">
+          <div className="kpi-top">
+            <span>RESERVATIONS</span>
+            <i>03</i>
+          </div>
+
+          <strong>
+            {activeReservations}
+          </strong>
+
+          <p>
+            {reservations.total} total
+            reservations
+          </p>
+        </article>
+
+        <article
+          className={`manager-kpi-card ${
+            inventoryIssues > 0
+              ? "needs-attention"
+              : ""
+          }`}
+        >
+          <div className="kpi-top">
+            <span>INVENTORY ISSUES</span>
+            <i>04</i>
+          </div>
+
+          <strong>
+            {inventoryIssues}
+          </strong>
+
+          <p>
+            {inventory.outOfStockItems} out
+            of stock
+          </p>
+        </article>
+      </div>
+
+      {/* =====================================
+          ATTENTION
+      ====================================== */}
+
+      <div className="manager-panel attention-panel">
+        <div className="manager-panel-head">
+          <div>
+            <span>ATTENTION</span>
+
+            <h3>
+              Operational attention
+            </h3>
+          </div>
+
+          <small>
+            {attention.length === 0
+              ? "All clear"
+              : `${attention.length} ${
+                  attention.length === 1
+                    ? "item"
+                    : "items"
+                }`}
+          </small>
+        </div>
+
+        {attention.length === 0 ? (
+          <div className="all-clear">
+            <i>✓</i>
+
+            <div>
+              <strong>
+                Operations look healthy.
+              </strong>
+
               <p>
-                {getAttentionIcon(
-                  item.level
-                )}{" "}
-                <strong>
-                  {item.type}
-                </strong>
-                {" — "}
-                {item.message}
+                No immediate operational
+                issues require manager
+                attention.
               </p>
             </div>
-          )
-        )
-      )}
+          </div>
+        ) : (
+          <div className="attention-list">
+            {attention.map(
+              (item, index) => (
+                <article
+                  key={`${item.type}-${index}`}
+                  className={`attention-item ${getAttentionClass(
+                    item.level
+                  )}`}
+                >
+                  <i />
 
-      <hr />
+                  <div>
+                    <span>
+                      {item.level}
+                    </span>
+
+                    <strong>
+                      {item.type}
+                    </strong>
+
+                    <p>
+                      {item.message}
+                    </p>
+                  </div>
+                </article>
+              )
+            )}
+          </div>
+        )}
+      </div>
 
       {/* =====================================
-          ORDER PERFORMANCE
+          ORDER + RESERVATION STATUS
       ====================================== */}
 
-      <h3>
-        Order Performance
-      </h3>
+      <div className="manager-two-column">
+        <div className="manager-panel">
+          <div className="manager-panel-head">
+            <div>
+              <span>ORDERS</span>
 
-      <p>
-        Total Orders:{" "}
-        <strong>
-          {orders.total}
-        </strong>
-      </p>
+              <h3>
+                Kitchen flow
+              </h3>
+            </div>
 
-      <p>
-        Pending:{" "}
-        <strong>
-          {orders.pending}
-        </strong>
-      </p>
+            <strong>
+              {orders.total}
+            </strong>
+          </div>
 
-      <p>
-        Accepted:{" "}
-        <strong>
-          {orders.accepted}
-        </strong>
-      </p>
+          <div className="metric-list">
+            <div>
+              <span>Pending</span>
+              <strong>
+                {orders.pending}
+              </strong>
+            </div>
 
-      <p>
-        Preparing:{" "}
-        <strong>
-          {orders.preparing}
-        </strong>
-      </p>
+            <div>
+              <span>Accepted</span>
+              <strong>
+                {orders.accepted}
+              </strong>
+            </div>
 
-      <p>
-        Ready:{" "}
-        <strong>
-          {orders.ready}
-        </strong>
-      </p>
+            <div>
+              <span>Preparing</span>
+              <strong>
+                {orders.preparing}
+              </strong>
+            </div>
 
-      <p>
-        Served:{" "}
-        <strong>
-          {orders.served}
-        </strong>
-      </p>
+            <div>
+              <span>Ready</span>
+              <strong>
+                {orders.ready}
+              </strong>
+            </div>
 
-      <p>
-        Cancelled:{" "}
-        <strong>
-          {orders.cancelled}
-        </strong>
-      </p>
+            <div>
+              <span>Served</span>
+              <strong>
+                {orders.served}
+              </strong>
+            </div>
 
-      <p>
-        Active Revenue:{" "}
-        <strong>
-          ₹
-          {Number(
-            orders.totalRevenue
-          ).toFixed(2)}
-        </strong>
-      </p>
+            <div>
+              <span>Cancelled</span>
+              <strong>
+                {orders.cancelled}
+              </strong>
+            </div>
+          </div>
 
-      <p>
-        Served Revenue:{" "}
-        <strong>
-          ₹
-          {Number(
-            orders.servedRevenue
-          ).toFixed(2)}
-        </strong>
-      </p>
+          <div className="manager-finance-row">
+            <div>
+              <span>
+                ACTIVE REVENUE
+              </span>
 
-      <hr />
+              <strong>
+                {formatMoney(
+                  orders.totalRevenue
+                )}
+              </strong>
+            </div>
+
+            <div>
+              <span>
+                SERVED REVENUE
+              </span>
+
+              <strong>
+                {formatMoney(
+                  orders.servedRevenue
+                )}
+              </strong>
+            </div>
+          </div>
+        </div>
+
+        <div className="manager-panel">
+          <div className="manager-panel-head">
+            <div>
+              <span>RESERVATIONS</span>
+
+              <h3>
+                Dining room
+              </h3>
+            </div>
+
+            <strong>
+              {reservations.total}
+            </strong>
+          </div>
+
+          <div className="metric-list">
+            <div>
+              <span>Confirmed</span>
+              <strong>
+                {reservations.confirmed}
+              </strong>
+            </div>
+
+            <div>
+              <span>Seated</span>
+              <strong>
+                {reservations.seated}
+              </strong>
+            </div>
+
+            <div>
+              <span>Completed</span>
+              <strong>
+                {reservations.completed}
+              </strong>
+            </div>
+
+            <div>
+              <span>Cancelled</span>
+              <strong>
+                {reservations.cancelled}
+              </strong>
+            </div>
+
+            <div>
+              <span>No show</span>
+              <strong>
+                {reservations.noShow}
+              </strong>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* =====================================
           MENU PERFORMANCE
       ====================================== */}
 
-      <h3>
-        Menu Performance
-      </h3>
+      <div className="manager-panel">
+        <div className="manager-panel-head">
+          <div>
+            <span>MENU PERFORMANCE</span>
 
-      {menu.mostOrderedDish ? (
-        <>
-          <p>
-            Most Ordered Dish:{" "}
-            <strong>
-              {
-                menu
-                  .mostOrderedDish
-                  .name
-              }
-            </strong>
-          </p>
+            <h3>
+              Best performing dishes
+            </h3>
+          </div>
 
-          <p>
-            Units Sold:{" "}
-            <strong>
-              {
-                menu
-                  .mostOrderedDish
-                  .unitsSold
-              }
-            </strong>
-          </p>
+          {menu.mostOrderedDish && (
+            <small>
+              Top:{" "}
+              {menu.mostOrderedDish.name}
+            </small>
+          )}
+        </div>
 
-          <p>
-            Revenue:{" "}
-            <strong>
-              ₹
-              {Number(
-                menu
-                  .mostOrderedDish
-                  .revenue
-              ).toFixed(2)}
-            </strong>
-          </p>
-        </>
-      ) : (
-        <p>
-          No menu sales data yet.
-        </p>
-      )}
+        {menu.mostOrderedDish ? (
+          <>
+            <div className="top-dish-card">
+              <div className="top-dish-rank">
+                01
+              </div>
 
-      {menu.performance.length >
-        0 && (
-        <>
-          <h4>
-            Dish Performance
-          </h4>
+              <div>
+                <span>
+                  MOST ORDERED
+                </span>
 
-          <table
-            border="1"
-            cellPadding="10"
-          >
-            <thead>
-              <tr>
-                <th>Dish</th>
-                <th>
-                  Units Sold
-                </th>
-                <th>
-                  Order Appearances
-                </th>
-                <th>Revenue</th>
-              </tr>
-            </thead>
+                <h4>
+                  {
+                    menu
+                      .mostOrderedDish
+                      .name
+                  }
+                </h4>
+              </div>
 
-            <tbody>
-              {menu.performance.map(
-                (item) => (
-                  <tr
-                    key={
-                      item.menuItemId
-                    }
-                  >
-                    <td>
-                      {item.name}
-                    </td>
+              <div>
+                <span>
+                  UNITS SOLD
+                </span>
 
-                    <td>
-                      {item.unitsSold}
-                    </td>
+                <strong>
+                  {
+                    menu
+                      .mostOrderedDish
+                      .unitsSold
+                  }
+                </strong>
+              </div>
 
-                    <td>
-                      {
-                        item.orderAppearances
-                      }
-                    </td>
+              <div>
+                <span>
+                  REVENUE
+                </span>
 
-                    <td>
-                      ₹
-                      {Number(
-                        item.revenue
-                      ).toFixed(2)}
-                    </td>
-                  </tr>
-                )
-              )}
-            </tbody>
-          </table>
-        </>
-      )}
+                <strong>
+                  {formatMoney(
+                    menu
+                      .mostOrderedDish
+                      .revenue
+                  )}
+                </strong>
+              </div>
+            </div>
 
-      <hr />
+            {topDishes.length > 0 && (
+              <div className="manager-table-wrap">
+                <table className="manager-table">
+                  <thead>
+                    <tr>
+                      <th>Dish</th>
+                      <th>Units</th>
+                      <th>Orders</th>
+                      <th>Revenue</th>
+                    </tr>
+                  </thead>
 
-      {/* =====================================
-          RESERVATIONS
-      ====================================== */}
+                  <tbody>
+                    {topDishes.map(
+                      (item) => (
+                        <tr
+                          key={
+                            item.menuItemId
+                          }
+                        >
+                          <td>
+                            {item.name}
+                          </td>
 
-      <h3>
-        Reservation Overview
-      </h3>
+                          <td>
+                            {
+                              item.unitsSold
+                            }
+                          </td>
 
-      <p>
-        Total Reservations:{" "}
-        <strong>
-          {reservations.total}
-        </strong>
-      </p>
+                          <td>
+                            {
+                              item.orderAppearances
+                            }
+                          </td>
 
-      <p>
-        Confirmed:{" "}
-        <strong>
-          {reservations.confirmed}
-        </strong>
-      </p>
-
-      <p>
-        Seated:{" "}
-        <strong>
-          {reservations.seated}
-        </strong>
-      </p>
-
-      <p>
-        Completed:{" "}
-        <strong>
-          {reservations.completed}
-        </strong>
-      </p>
-
-      <p>
-        Cancelled:{" "}
-        <strong>
-          {reservations.cancelled}
-        </strong>
-      </p>
-
-      <p>
-        No Show:{" "}
-        <strong>
-          {reservations.noShow}
-        </strong>
-      </p>
-
-      <hr />
+                          <td>
+                            {formatMoney(
+                              item.revenue
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="manager-empty-state">
+            No menu sales data yet.
+          </div>
+        )}
+      </div>
 
       {/* =====================================
-          INVENTORY HEALTH
+          INVENTORY + PROCUREMENT
       ====================================== */}
 
-      <h3>
-        Inventory Health
-      </h3>
+      <div className="manager-two-column">
+        <div className="manager-panel">
+          <div className="manager-panel-head">
+            <div>
+              <span>INVENTORY</span>
 
-      <p>
-        Total Items:{" "}
-        <strong>
-          {inventory.totalItems}
-        </strong>
-      </p>
+              <h3>
+                Stock health
+              </h3>
+            </div>
 
-      <p>
-        Healthy:{" "}
-        <strong>
-          {inventory.healthyItems}
-        </strong>
-      </p>
+            <strong>
+              {inventory.totalItems}
+            </strong>
+          </div>
 
-      <p>
-        Low Stock:{" "}
-        <strong>
-          {inventory.lowStockItems}
-        </strong>
-      </p>
+          <div className="inventory-health">
+            <div className="health-item healthy">
+              <span>Healthy</span>
 
-      <p>
-        Out of Stock:{" "}
-        <strong>
-          {inventory.outOfStockItems}
-        </strong>
-      </p>
+              <strong>
+                {inventory.healthyItems}
+              </strong>
+            </div>
 
-      <hr />
+            <div className="health-item low">
+              <span>Low stock</span>
 
-      {/* =====================================
-          PROCUREMENT
-      ====================================== */}
+              <strong>
+                {inventory.lowStockItems}
+              </strong>
+            </div>
 
-      <h3>
-        Procurement Overview
-      </h3>
+            <div className="health-item out">
+              <span>Out of stock</span>
 
-      <p>
-        Total Requests:{" "}
-        <strong>
-          {procurement.totalRequests}
-        </strong>
-      </p>
+              <strong>
+                {
+                  inventory.outOfStockItems
+                }
+              </strong>
+            </div>
+          </div>
+        </div>
 
-      <p>
-        Active Requests:{" "}
-        <strong>
-          {procurement.activeRequests}
-        </strong>
-      </p>
+        <div className="manager-panel">
+          <div className="manager-panel-head">
+            <div>
+              <span>PROCUREMENT</span>
 
-      <p>
-        Pending Approval:{" "}
-        <strong>
-          {procurement.pending}
-        </strong>
-      </p>
+              <h3>
+                Reorder pipeline
+              </h3>
+            </div>
 
-      <p>
-        Approved / Awaiting Delivery:{" "}
-        <strong>
-          {procurement.approved}
-        </strong>
-      </p>
+            <strong>
+              {procurement.totalRequests}
+            </strong>
+          </div>
 
-      <p>
-        Received:{" "}
-        <strong>
-          {procurement.received}
-        </strong>
-      </p>
+          <div className="metric-list">
+            <div>
+              <span>Active</span>
 
-      <p>
-        Rejected:{" "}
-        <strong>
-          {procurement.rejected}
-        </strong>
-      </p>
+              <strong>
+                {
+                  procurement.activeRequests
+                }
+              </strong>
+            </div>
+
+            <div>
+              <span>
+                Pending approval
+              </span>
+
+              <strong>
+                {procurement.pending}
+              </strong>
+            </div>
+
+            <div>
+              <span>
+                Awaiting delivery
+              </span>
+
+              <strong>
+                {procurement.approved}
+              </strong>
+            </div>
+
+            <div>
+              <span>Received</span>
+
+              <strong>
+                {procurement.received}
+              </strong>
+            </div>
+
+            <div>
+              <span>Rejected</span>
+
+              <strong>
+                {procurement.rejected}
+              </strong>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

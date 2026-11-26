@@ -2,10 +2,6 @@ import { useEffect, useState } from "react";
 import api from "../../services/api";
 
 function ConsumptionAnalytics() {
-  // ========================================
-  // STATE
-  // ========================================
-
   const [summary, setSummary] =
     useState(null);
 
@@ -15,18 +11,16 @@ function ConsumptionAnalytics() {
   const [items, setItems] =
     useState([]);
 
-  const [analysisWindowDays, setAnalysisWindowDays] =
-    useState(30);
+  const [
+    analysisWindowDays,
+    setAnalysisWindowDays,
+  ] = useState(30);
 
   const [loading, setLoading] =
     useState(true);
 
   const [error, setError] =
     useState("");
-
-  // ========================================
-  // FETCH CONSUMPTION ANALYTICS
-  // ========================================
 
   const fetchConsumptionAnalytics =
     async () => {
@@ -67,214 +61,184 @@ function ConsumptionAnalytics() {
       }
     };
 
-  // ========================================
-  // AUTO-SYNC
-  //
-  // New kitchen consumption automatically
-  // appears without manual refresh.
-  // ========================================
-
   useEffect(() => {
     fetchConsumptionAnalytics();
 
-    const interval = setInterval(() => {
-      fetchConsumptionAnalytics();
-    }, 5000);
+    const interval = setInterval(
+      fetchConsumptionAnalytics,
+      5000
+    );
 
-    return () => {
+    return () =>
       clearInterval(interval);
-    };
   }, []);
 
-  // ========================================
-  // INSIGHT ICON
-  // ========================================
-
-  const getInsightIcon = (level) => {
-    switch (level) {
-      case "URGENT":
-        return "🔴";
-
-      case "WARNING":
-        return "⚠️";
-
-      case "HEALTHY":
-        return "✅";
-
-      default:
-        return "ℹ️";
-    }
-  };
-
-  // ========================================
-  // COVERAGE LABEL
-  // ========================================
-
-  const getCoverageLabel = (status) => {
+  const coverageLabel = (status) => {
     switch (status) {
       case "URGENT":
-        return "🔴 Urgent";
+        return "Urgent";
 
       case "LOW_COVERAGE":
-        return "⚠️ Low Coverage";
+        return "Low coverage";
 
       case "HEALTHY":
-        return "✅ Healthy";
+        return "Healthy";
 
       default:
-        return "No Usage Data";
+        return "No usage data";
     }
   };
 
-  // ========================================
-  // UI
-  // ========================================
+  if (loading) {
+    return (
+      <section className="manager-loading-card">
+        <span>CONSUMPTION</span>
+        <h2>Analysing ingredient usage...</h2>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className="manager-error-card">
+        <span>CONSUMPTION</span>
+        <h2>Analytics unavailable.</h2>
+        <p>{error}</p>
+      </section>
+    );
+  }
+
+  if (!summary) {
+    return null;
+  }
 
   return (
-    <section>
-      <hr />
+    <section className="manager-module consumption-management">
+      <div className="manager-section-heading">
+        <div>
+          <span>DEMAND INTELLIGENCE</span>
 
-      <h2>
-        Consumption & Demand Analytics
-      </h2>
+          <h2>Consumption analytics</h2>
 
-      <p>
-        Analysis Window:{" "}
-        <strong>
-          Last {analysisWindowDays} days
-        </strong>
-      </p>
+          <p>
+            Ingredient usage and stock
+            coverage across the last{" "}
+            {analysisWindowDays} days.
+          </p>
+        </div>
 
-      {loading && (
-        <p>
-          Loading consumption analytics...
-        </p>
-      )}
+        <div className="live-indicator">
+          <i />
+          Live
+        </div>
+      </div>
 
-      {error && (
-        <p>{error}</p>
-      )}
+      <div className="analytics-summary-grid">
+        <article>
+          <span>INVENTORY ITEMS</span>
+          <strong>
+            {summary.totalInventoryItems}
+          </strong>
+        </article>
 
-      {!loading &&
-        !error &&
-        summary && (
-          <>
-            {/* =================================
-                SUMMARY
-            ================================= */}
+        <article>
+          <span>WITH USAGE DATA</span>
+          <strong>
+            {summary.itemsWithConsumption}
+          </strong>
+        </article>
 
-            <h3>
-              Consumption Summary
-            </h3>
+        <article className="danger">
+          <span>URGENT COVERAGE</span>
+          <strong>
+            {summary.urgentItems}
+          </strong>
+        </article>
 
-            <p>
-              Total Inventory Items:{" "}
-              <strong>
-                {summary.totalInventoryItems}
-              </strong>
-            </p>
+        <article className="warning">
+          <span>LOW COVERAGE</span>
+          <strong>
+            {summary.lowCoverageItems}
+          </strong>
+        </article>
+      </div>
 
-            <p>
-              Items With Consumption Data:{" "}
-              <strong>
-                {summary.itemsWithConsumption}
-              </strong>
-            </p>
-
-            <p>
-              Urgent Stock Coverage:{" "}
-              <strong>
-                {summary.urgentItems}
-              </strong>
-            </p>
-
-            <p>
-              Low Stock Coverage:{" "}
-              <strong>
-                {summary.lowCoverageItems}
-              </strong>
-            </p>
-
-            {summary.fastestMovingItem && (
-              <>
-                <p>
-                  Fastest Moving Ingredient:{" "}
-                  <strong>
-                    {
-                      summary
-                        .fastestMovingItem
-                        .name
-                    }
-                  </strong>
-                </p>
-
-                <p>
-                  Average Daily Usage:{" "}
-                  {
-                    summary
-                      .fastestMovingItem
-                      .averageDailyConsumption
-                  }{" "}
-                  {
-                    summary
-                      .fastestMovingItem
-                      .unit
-                  }
-                  /day
-                </p>
-              </>
-            )}
-
-            {/* =================================
-                SMART INSIGHT
-            ================================= */}
-
-            {insight && (
-              <>
-                <h3>
-                  Stock Coverage Insight
-                </h3>
-
-                <p>
-                  {getInsightIcon(
-                    insight.level
-                  )}{" "}
-                  <strong>
-                    {insight.level}
-                  </strong>
-                </p>
-
-                <p>
-                  {insight.message}
-                </p>
-              </>
-            )}
-
-            <hr />
-
-            {/* =================================
-                ITEM ANALYTICS
-            ================================= */}
+      {summary.fastestMovingItem && (
+        <div className="manager-highlight-card">
+          <div>
+            <span>FASTEST MOVING</span>
 
             <h3>
-              Ingredient Consumption
+              {
+                summary.fastestMovingItem
+                  .name
+              }
             </h3>
+          </div>
 
-            <table
-              border="1"
-              cellPadding="10"
-            >
+          <div>
+            <span>AVERAGE USAGE</span>
+
+            <strong>
+              {Number(
+                summary.fastestMovingItem
+                  .averageDailyConsumption
+              ).toFixed(3)}{" "}
+              {
+                summary.fastestMovingItem
+                  .unit
+              }
+              /day
+            </strong>
+          </div>
+        </div>
+      )}
+
+      {insight && (
+        <div
+          className={`manager-insight-card insight-${insight.level.toLowerCase()}`}
+        >
+          <div className="insight-dot" />
+
+          <div>
+            <span>
+              STOCK COVERAGE INSIGHT ·{" "}
+              {insight.level}
+            </span>
+
+            <p>{insight.message}</p>
+          </div>
+        </div>
+      )}
+
+      <div className="manager-panel">
+        <div className="manager-panel-head">
+          <div>
+            <span>INGREDIENTS</span>
+            <h3>Consumption detail</h3>
+          </div>
+
+          <small>
+            Last {analysisWindowDays} days
+          </small>
+        </div>
+
+        {items.length === 0 ? (
+          <div className="manager-empty-state">
+            No consumption data available.
+          </div>
+        ) : (
+          <div className="manager-table-wrap">
+            <table className="manager-table analytics-table">
               <thead>
                 <tr>
                   <th>Ingredient</th>
-                  <th>Current Stock</th>
-                  <th>Total Consumed</th>
+                  <th>Stock</th>
+                  <th>Consumed</th>
                   <th>Events</th>
                   <th>Avg / Day</th>
-                  <th>
-                    Est. Days Remaining
-                  </th>
-                  <th>Total Waste</th>
+                  <th>Days Left</th>
+                  <th>Waste</th>
                   <th>Waste Rate</th>
                   <th>Coverage</th>
                 </tr>
@@ -288,22 +252,22 @@ function ConsumptionAnalytics() {
                     }
                   >
                     <td>
-                      {item.name}
+                      <strong>
+                        {item.name}
+                      </strong>
                     </td>
 
                     <td>
                       {Number(
                         item.currentStock
-                      ).toFixed(3)}
-                      {" "}
+                      ).toFixed(3)}{" "}
                       {item.unit}
                     </td>
 
                     <td>
                       {Number(
                         item.totalConsumed
-                      ).toFixed(3)}
-                      {" "}
+                      ).toFixed(3)}{" "}
                       {item.unit}
                     </td>
 
@@ -316,24 +280,21 @@ function ConsumptionAnalytics() {
                     <td>
                       {Number(
                         item.averageDailyConsumption
-                      ).toFixed(3)}
-                      {" "}
-                      {item.unit}
-                      /day
+                      ).toFixed(3)}{" "}
+                      {item.unit}/day
                     </td>
 
                     <td>
                       {item.estimatedDaysRemaining ===
                       null
-                        ? "-"
+                        ? "—"
                         : `${item.estimatedDaysRemaining} days`}
                     </td>
 
                     <td>
                       {Number(
                         item.totalWaste
-                      ).toFixed(3)}
-                      {" "}
+                      ).toFixed(3)}{" "}
                       {item.unit}
                     </td>
 
@@ -345,16 +306,21 @@ function ConsumptionAnalytics() {
                     </td>
 
                     <td>
-                      {getCoverageLabel(
-                        item.stockCoverageStatus
-                      )}
+                      <span
+                        className={`manager-status coverage-${item.stockCoverageStatus.toLowerCase()}`}
+                      >
+                        {coverageLabel(
+                          item.stockCoverageStatus
+                        )}
+                      </span>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </>
+          </div>
         )}
+      </div>
     </section>
   );
 }

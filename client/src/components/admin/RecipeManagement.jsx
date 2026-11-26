@@ -1,4 +1,9 @@
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import api from "../../services/api";
 
 function RecipeManagement() {
@@ -6,19 +11,29 @@ function RecipeManagement() {
   // STATE
   // ========================================
 
-  const [menuItems, setMenuItems] = useState([]);
-  const [inventoryItems, setInventoryItems] = useState([]);
-
-  const [selectedMenuItemId, setSelectedMenuItemId] =
-    useState("");
-
-  const [recipeIngredients, setRecipeIngredients] =
+  const [menuItems, setMenuItems] =
     useState([]);
 
-  const [selectedInventoryItemId, setSelectedInventoryItemId] =
-    useState("");
+  const [inventoryItems, setInventoryItems] =
+    useState([]);
 
-  const [quantity, setQuantity] = useState("");
+  const [
+    selectedMenuItemId,
+    setSelectedMenuItemId,
+  ] = useState("");
+
+  const [
+    recipeIngredients,
+    setRecipeIngredients,
+  ] = useState([]);
+
+  const [
+    selectedInventoryItemId,
+    setSelectedInventoryItemId,
+  ] = useState("");
+
+  const [quantity, setQuantity] =
+    useState("");
 
   const [loadingRecipe, setLoadingRecipe] =
     useState(false);
@@ -30,7 +45,7 @@ function RecipeManagement() {
     useState("");
 
   // ========================================
-  // FETCH MENU + INVENTORY
+  // FETCH BASE DATA
   // ========================================
 
   const fetchBaseData = async () => {
@@ -70,7 +85,7 @@ function RecipeManagement() {
   }, []);
 
   // ========================================
-  // FETCH SELECTED DISH RECIPE
+  // FETCH SELECTED RECIPE
   // ========================================
 
   const fetchRecipe = async (
@@ -111,9 +126,7 @@ function RecipeManagement() {
   // DISH SELECTION
   // ========================================
 
-  const handleMenuItemChange = (
-    e
-  ) => {
+  const handleMenuItemChange = (e) => {
     const value = e.target.value;
 
     setSelectedMenuItemId(value);
@@ -126,10 +139,6 @@ function RecipeManagement() {
 
   // ========================================
   // INGREDIENT SELECTION
-  //
-  // If ingredient already exists in recipe,
-  // load its current quantity so Manager can
-  // easily update it.
   // ========================================
 
   const handleInventoryItemChange = (
@@ -137,9 +146,7 @@ function RecipeManagement() {
   ) => {
     const value = e.target.value;
 
-    setSelectedInventoryItemId(
-      value
-    );
+    setSelectedInventoryItemId(value);
 
     const existingIngredient =
       recipeIngredients.find(
@@ -160,358 +167,538 @@ function RecipeManagement() {
   };
 
   // ========================================
-  // ADD / UPDATE RECIPE INGREDIENT
+  // SAVE INGREDIENT
   // ========================================
 
-  const handleSaveIngredient = async (
-    e
-  ) => {
-    e.preventDefault();
+  const handleSaveIngredient =
+    async (e) => {
+      e.preventDefault();
 
-    const menuItemId =
-      Number(selectedMenuItemId);
+      const menuItemId =
+        Number(selectedMenuItemId);
 
-    const inventoryItemId =
-      Number(
-        selectedInventoryItemId
-      );
+      const inventoryItemId =
+        Number(
+          selectedInventoryItemId
+        );
 
-    const parsedQuantity =
-      Number(quantity);
+      const parsedQuantity =
+        Number(quantity);
 
-    if (!menuItemId) {
-      alert(
-        "Please select a menu item"
-      );
+      if (!menuItemId) {
+        alert(
+          "Please select a menu item"
+        );
+        return;
+      }
 
-      return;
-    }
+      if (!inventoryItemId) {
+        alert(
+          "Please select an inventory item"
+        );
+        return;
+      }
 
-    if (!inventoryItemId) {
-      alert(
-        "Please select an inventory item"
-      );
+      if (
+        Number.isNaN(parsedQuantity) ||
+        parsedQuantity <= 0
+      ) {
+        alert(
+          "Enter a valid ingredient quantity"
+        );
+        return;
+      }
 
-      return;
-    }
+      try {
+        setSaving(true);
 
-    if (
-      Number.isNaN(parsedQuantity) ||
-      parsedQuantity <= 0
-    ) {
-      alert(
-        "Enter a valid ingredient quantity"
-      );
+        const response =
+          await api.put(
+            `/recipes/${menuItemId}/ingredients`,
+            {
+              inventoryItemId,
+              quantity:
+                parsedQuantity,
+            }
+          );
 
-      return;
-    }
+        await fetchRecipe(
+          menuItemId
+        );
 
-    try {
-      setSaving(true);
+        setSelectedInventoryItemId(
+          ""
+        );
 
-      const response = await api.put(
-        `/recipes/${menuItemId}/ingredients`,
-        {
-          inventoryItemId,
-          quantity:
-            parsedQuantity,
-        }
-      );
+        setQuantity("");
 
-      // Reload recipe from backend so
-      // frontend always shows canonical data.
-      await fetchRecipe(
-        menuItemId
-      );
+        alert(response.data.message);
+      } catch (error) {
+        console.error(
+          "Save recipe ingredient error:",
+          error
+        );
 
-      setSelectedInventoryItemId(
-        ""
-      );
-
-      setQuantity("");
-
-      alert(response.data.message);
-    } catch (error) {
-      console.error(
-        "Save recipe ingredient error:",
-        error
-      );
-
-      alert(
-        error.response?.data?.message ||
-          "Failed to save recipe ingredient"
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
+        alert(
+          error.response?.data
+            ?.message ||
+            "Failed to save recipe ingredient"
+        );
+      } finally {
+        setSaving(false);
+      }
+    };
 
   // ========================================
   // REMOVE INGREDIENT
   // ========================================
 
-  const handleRemoveIngredient = async (
-    recipeIngredientId
-  ) => {
-    try {
-      const response =
-        await api.delete(
-          `/recipes/ingredients/${recipeIngredientId}`
+  const handleRemoveIngredient =
+    async (recipeIngredientId) => {
+      try {
+        const response =
+          await api.delete(
+            `/recipes/ingredients/${recipeIngredientId}`
+          );
+
+        setRecipeIngredients(
+          (prev) =>
+            prev.filter(
+              (ingredient) =>
+                ingredient.id !==
+                recipeIngredientId
+            )
         );
 
-      setRecipeIngredients(
-        (prev) =>
-          prev.filter(
-            (ingredient) =>
-              ingredient.id !==
-              recipeIngredientId
-          )
-      );
+        alert(response.data.message);
+      } catch (error) {
+        console.error(
+          "Remove recipe ingredient error:",
+          error
+        );
 
-      alert(response.data.message);
-    } catch (error) {
-      console.error(
-        "Remove recipe ingredient error:",
-        error
-      );
+        alert(
+          error.response?.data
+            ?.message ||
+            "Failed to remove recipe ingredient"
+        );
+      }
+    };
 
-      alert(
-        error.response?.data?.message ||
-          "Failed to remove recipe ingredient"
-      );
-    }
-  };
+  // ========================================
+  // DERIVED DATA
+  // ========================================
+
+  const selectedMenuItem =
+    useMemo(
+      () =>
+        menuItems.find(
+          (item) =>
+            item.id ===
+            Number(
+              selectedMenuItemId
+            )
+        ),
+      [
+        menuItems,
+        selectedMenuItemId,
+      ]
+    );
+
+  const selectedInventoryItem =
+    useMemo(
+      () =>
+        inventoryItems.find(
+          (item) =>
+            item.id ===
+            Number(
+              selectedInventoryItemId
+            )
+        ),
+      [
+        inventoryItems,
+        selectedInventoryItemId,
+      ]
+    );
+
+  const existingSelectedIngredient =
+    recipeIngredients.find(
+      (ingredient) =>
+        ingredient.inventoryItemId ===
+        Number(
+          selectedInventoryItemId
+        )
+    );
 
   // ========================================
   // UI
   // ========================================
 
   return (
-    <section>
-      <hr />
+    <section className="manager-module recipe-management">
+      {/* HEADER */}
 
-      <h2>Recipe Management</h2>
+      <div className="manager-section-heading">
+        <div>
+          <span>
+            KITCHEN CONFIGURATION
+          </span>
 
-      <p>
-        Configure the inventory
-        ingredients required to prepare
-        one unit of each menu item.
-      </p>
+          <h2>
+            Recipe management
+          </h2>
+
+          <p>
+            Define the inventory
+            ingredients required to
+            prepare one unit of each
+            menu item.
+          </p>
+        </div>
+
+        <div className="module-stat">
+          <strong>
+            {menuItems.length}
+          </strong>
+
+          <span>
+            menu items
+          </span>
+        </div>
+      </div>
 
       {error && (
-        <p>{error}</p>
+        <div className="manager-error-inline">
+          {error}
+        </div>
       )}
 
       {/* =====================================
-          SELECT DISH
+          DISH SELECTOR
       ====================================== */}
 
-      <div>
-        <label>
-          Menu Item
-        </label>
+      <div className="manager-panel recipe-selector-panel">
+        <div className="manager-panel-head">
+          <div>
+            <span>
+              SELECT DISH
+            </span>
 
-        <br />
+            <h3>
+              Choose a recipe
+            </h3>
+          </div>
 
-        <select
-          value={
-            selectedMenuItemId
-          }
-          onChange={
-            handleMenuItemChange
-          }
-        >
-          <option value="">
-            Select Menu Item
-          </option>
-
-          {menuItems.map(
-            (item) => (
-              <option
-                key={item.id}
-                value={item.id}
-              >
-                {item.name}
-              </option>
-            )
+          {selectedMenuItem && (
+            <small>
+              {recipeIngredients.length}{" "}
+              {recipeIngredients.length ===
+              1
+                ? "ingredient"
+                : "ingredients"}
+            </small>
           )}
-        </select>
+        </div>
+
+        <div className="recipe-dish-selector">
+          <label htmlFor="recipe-menu-item">
+            Menu item
+          </label>
+
+          <select
+            id="recipe-menu-item"
+            value={
+              selectedMenuItemId
+            }
+            onChange={
+              handleMenuItemChange
+            }
+          >
+            <option value="">
+              Select menu item
+            </option>
+
+            {menuItems.map(
+              (item) => (
+                <option
+                  key={item.id}
+                  value={item.id}
+                >
+                  {item.name}
+                </option>
+              )
+            )}
+          </select>
+        </div>
+
+        {!selectedMenuItemId && (
+          <div className="recipe-start-state">
+            <div className="recipe-start-mark">
+              R
+            </div>
+
+            <div>
+              <strong>
+                Select a dish to begin.
+              </strong>
+
+              <p>
+                Its current recipe will
+                appear here and can be
+                updated ingredient by
+                ingredient.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
-      <br />
-
       {/* =====================================
-          CURRENT RECIPE
+          SELECTED RECIPE
       ====================================== */}
 
       {selectedMenuItemId && (
-        <>
-          <h3>Current Recipe</h3>
+        <div className="recipe-workspace">
+          {/* CURRENT RECIPE */}
 
-          {loadingRecipe ? (
-            <p>
-              Loading recipe...
-            </p>
-          ) : recipeIngredients.length ===
-            0 ? (
-            <p>
-              No ingredients configured
-              for this dish.
-            </p>
-          ) : (
-            <table
-              border="1"
-              cellPadding="10"
-            >
-              <thead>
-                <tr>
-                  <th>
-                    Ingredient
-                  </th>
+          <div className="manager-panel">
+            <div className="manager-panel-head">
+              <div>
+                <span>
+                  CURRENT RECIPE
+                </span>
 
-                  <th>
-                    Quantity Per Dish
-                  </th>
+                <h3>
+                  {selectedMenuItem?.name ||
+                    "Selected dish"}
+                </h3>
+              </div>
 
-                  <th>
-                    Action
-                  </th>
-                </tr>
-              </thead>
+              <small>
+                Per dish
+              </small>
+            </div>
 
-              <tbody>
+            {loadingRecipe ? (
+              <div className="manager-empty-state">
+                Loading recipe...
+              </div>
+            ) : recipeIngredients.length ===
+              0 ? (
+              <div className="recipe-empty">
+                <div>
+                  +
+                </div>
+
+                <strong>
+                  No ingredients yet.
+                </strong>
+
+                <p>
+                  Add the first
+                  ingredient using the
+                  editor.
+                </p>
+              </div>
+            ) : (
+              <div className="recipe-ingredient-list">
                 {recipeIngredients.map(
-                  (ingredient) => (
-                    <tr
+                  (
+                    ingredient,
+                    index
+                  ) => (
+                    <article
+                      className="recipe-ingredient"
                       key={
                         ingredient.id
                       }
                     >
-                      <td>
-                        {
-                          ingredient
-                            .inventoryItem
-                            .name
-                        }
-                      </td>
+                      <span className="recipe-index">
+                        {String(
+                          index + 1
+                        ).padStart(
+                          2,
+                          "0"
+                        )}
+                      </span>
 
-                      <td>
-                        {Number(
-                          ingredient.quantity
-                        ).toFixed(3)}
-                        {" "}
-                        {
-                          ingredient
-                            .inventoryItem
-                            .unit
-                        }
-                      </td>
-
-                      <td>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleRemoveIngredient(
-                              ingredient.id
-                            )
+                      <div className="recipe-ingredient-name">
+                        <strong>
+                          {
+                            ingredient
+                              .inventoryItem
+                              .name
                           }
-                        >
-                          Remove
-                        </button>
-                      </td>
-                    </tr>
+                        </strong>
+
+                        <small>
+                          Inventory
+                          ingredient
+                        </small>
+                      </div>
+
+                      <div className="recipe-quantity">
+                        <strong>
+                          {Number(
+                            ingredient.quantity
+                          ).toFixed(
+                            3
+                          )}
+                        </strong>
+
+                        <span>
+                          {
+                            ingredient
+                              .inventoryItem
+                              .unit
+                          }
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="manager-danger-action"
+                        onClick={() =>
+                          handleRemoveIngredient(
+                            ingredient.id
+                          )
+                        }
+                      >
+                        Remove
+                      </button>
+                    </article>
                   )
                 )}
-              </tbody>
-            </table>
-          )}
+              </div>
+            )}
+          </div>
 
-          <br />
+          {/* INGREDIENT EDITOR */}
 
-          {/* =================================
-              ADD / UPDATE INGREDIENT
-          ================================= */}
+          <div className="manager-panel recipe-editor">
+            <div className="manager-panel-head">
+              <div>
+                <span>
+                  INGREDIENT EDITOR
+                </span>
 
-          <h3>
-            Add / Update Ingredient
-          </h3>
+                <h3>
+                  {existingSelectedIngredient
+                    ? "Update ingredient"
+                    : "Add ingredient"}
+                </h3>
+              </div>
 
-          <form
-            onSubmit={
-              handleSaveIngredient
-            }
-          >
-            <div>
-              <label>
-                Inventory Item
-              </label>
-
-              <br />
-
-              <select
-                value={
-                  selectedInventoryItemId
-                }
-                onChange={
-                  handleInventoryItemChange
-                }
-                required
-              >
-                <option value="">
-                  Select Ingredient
-                </option>
-
-                {inventoryItems.map(
-                  (item) => (
-                    <option
-                      key={item.id}
-                      value={item.id}
-                    >
-                      {item.name}
-                      {" — "}
-                      {item.unit}
-                    </option>
-                  )
-                )}
-              </select>
+              {existingSelectedIngredient && (
+                <small className="edit-mode-badge">
+                  Existing
+                </small>
+              )}
             </div>
 
-            <br />
-
-            <div>
-              <label>
-                Quantity Per Dish
-              </label>
-
-              <br />
-
-              <input
-                type="number"
-                min="0.001"
-                step="0.001"
-                value={quantity}
-                onChange={(e) =>
-                  setQuantity(
-                    e.target.value
-                  )
-                }
-                placeholder="e.g. 0.150"
-                required
-              />
-            </div>
-
-            <br />
-
-            <button
-              type="submit"
-              disabled={saving}
+            <form
+              className="recipe-editor-form"
+              onSubmit={
+                handleSaveIngredient
+              }
             >
-              {saving
-                ? "Saving..."
-                : "Save Ingredient"}
-            </button>
-          </form>
-        </>
+              <div className="manager-form-field">
+                <label htmlFor="recipe-inventory-item">
+                  Inventory item
+                </label>
+
+                <select
+                  id="recipe-inventory-item"
+                  value={
+                    selectedInventoryItemId
+                  }
+                  onChange={
+                    handleInventoryItemChange
+                  }
+                  required
+                >
+                  <option value="">
+                    Select ingredient
+                  </option>
+
+                  {inventoryItems.map(
+                    (item) => (
+                      <option
+                        key={item.id}
+                        value={item.id}
+                      >
+                        {item.name}
+                        {" — "}
+                        {item.unit}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+
+              <div className="manager-form-field">
+                <label htmlFor="recipe-quantity">
+                  Quantity per dish
+                </label>
+
+                <div className="recipe-quantity-input">
+                  <input
+                    id="recipe-quantity"
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    value={quantity}
+                    onChange={(e) =>
+                      setQuantity(
+                        e.target.value
+                      )
+                    }
+                    placeholder="0.150"
+                    required
+                  />
+
+                  <span>
+                    {selectedInventoryItem
+                      ?.unit ||
+                      "unit"}
+                  </span>
+                </div>
+              </div>
+
+              {selectedInventoryItem && (
+                <div className="recipe-editor-note">
+                  <span>
+                    SELECTED INGREDIENT
+                  </span>
+
+                  <strong>
+                    {
+                      selectedInventoryItem.name
+                    }
+                  </strong>
+
+                  <p>
+                    Quantity is stored
+                    per single prepared
+                    dish.
+                  </p>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="manager-primary-action"
+                disabled={saving}
+              >
+                {saving
+                  ? "Saving..."
+                  : existingSelectedIngredient
+                    ? "Update ingredient"
+                    : "Add ingredient"}
+              </button>
+            </form>
+          </div>
+        </div>
       )}
     </section>
   );

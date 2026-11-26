@@ -1,4 +1,8 @@
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import api from "../../services/api";
 
@@ -10,11 +14,9 @@ import OrderTracking from "../../components/customer/OrderTracking";
 import ReservationSection from "../../components/customer/ReservationSection";
 import RestaurantLocation from "../../components/customer/RestaurantLocation";
 
-
-
 function CustomerHome() {
   // ========================================
-  // STATE - MENU
+  // MENU
   // ========================================
 
   const [menuItems, setMenuItems] =
@@ -27,10 +29,7 @@ function CustomerHome() {
     useState("");
 
   // ========================================
-  // STATE - CART
-  //
-  // Cart remains in parent because both
-  // MenuSection and CartSection need it.
+  // CART
   // ========================================
 
   const [cart, setCart] =
@@ -40,10 +39,7 @@ function CustomerHome() {
     useState(false);
 
   // ========================================
-  // STATE - CUSTOMER ORDERS
-  //
-  // Kept in parent because placing a new
-  // order must instantly update tracking.
+  // ORDERS
   // ========================================
 
   const [orders, setOrders] =
@@ -56,17 +52,23 @@ function CustomerHome() {
     useState("");
 
   // ========================================
-  // FETCH INITIAL CUSTOMER DATA
-  // Menu + customer's order history
+  // UI
+  // ========================================
+
+  const [headerScrolled, setHeaderScrolled] =
+    useState(false);
+
+  const heroRef = useRef(null);
+
+  // ========================================
+  // INITIAL DATA
   // ========================================
 
   useEffect(() => {
-    // Fetch restaurant menu
     const fetchMenu = async () => {
       try {
-        const response = await api.get(
-          "/menu/items"
-        );
+        const response =
+          await api.get("/menu/items");
 
         setMenuItems(
           response.data.menuItems
@@ -86,12 +88,12 @@ function CustomerHome() {
       }
     };
 
-    // Fetch customer's orders
     const fetchMyOrders = async () => {
       try {
-        const response = await api.get(
-          "/orders/my-orders"
-        );
+        const response =
+          await api.get(
+            "/orders/my-orders"
+          );
 
         setOrders(
           response.data.orders
@@ -116,41 +118,92 @@ function CustomerHome() {
   }, []);
 
   // ========================================
-  // ADD ITEM TO CART
+  // HEADER SCROLL EFFECT
+  // ========================================
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setHeaderScrolled(
+        window.scrollY > 30
+      );
+    };
+
+    handleScroll();
+
+    window.addEventListener(
+      "scroll",
+      handleScroll,
+      { passive: true }
+    );
+
+    return () => {
+      window.removeEventListener(
+        "scroll",
+        handleScroll
+      );
+    };
+  }, []);
+
+  // ========================================
+  // HERO SPOTLIGHT
+  // ========================================
+
+  const handleHeroPointerMove = (event) => {
+    const hero = heroRef.current;
+
+    if (!hero) {
+      return;
+    }
+
+    const rect =
+      hero.getBoundingClientRect();
+
+    hero.style.setProperty(
+      "--mx",
+      `${event.clientX - rect.left}px`
+    );
+
+    hero.style.setProperty(
+      "--my",
+      `${event.clientY - rect.top}px`
+    );
+  };
+
+  // ========================================
+  // CART ACTIONS
   // ========================================
 
   const addToCart = (item) => {
-    // Extra protection even though
-    // unavailable button is disabled.
     if (!item.isAvailable) {
       alert(
         "This dish is currently unavailable"
       );
+
       return;
     }
 
     setCart((prev) => {
-      const existingItem = prev.find(
-        (cartItem) =>
-          cartItem.id === item.id
-      );
+      const existingItem =
+        prev.find(
+          (cartItem) =>
+            cartItem.id === item.id
+        );
 
-      // Increase quantity when item
-      // already exists in cart
       if (existingItem) {
-        return prev.map((cartItem) =>
-          cartItem.id === item.id
-            ? {
-                ...cartItem,
+        return prev.map(
+          (cartItem) =>
+            cartItem.id === item.id
+              ? {
+                  ...cartItem,
 
-                quantity:
-                  cartItem.quantity + 1,
-              }
-            : cartItem
+                  quantity:
+                    cartItem.quantity +
+                    1,
+                }
+              : cartItem
         );
       }
 
-      // First time item is added
       return [
         ...prev,
 
@@ -164,11 +217,9 @@ function CustomerHome() {
     });
   };
 
-  // ========================================
-  // INCREASE CART QUANTITY
-  // ========================================
-
-  const increaseQuantity = (itemId) => {
+  const increaseQuantity = (
+    itemId
+  ) => {
     setCart((prev) =>
       prev.map((item) =>
         item.id === itemId
@@ -183,14 +234,9 @@ function CustomerHome() {
     );
   };
 
-  // ========================================
-  // DECREASE CART QUANTITY
-  //
-  // Quantity reaching zero automatically
-  // removes the item.
-  // ========================================
-
-  const decreaseQuantity = (itemId) => {
+  const decreaseQuantity = (
+    itemId
+  ) => {
     setCart((prev) =>
       prev
         .map((item) =>
@@ -204,26 +250,22 @@ function CustomerHome() {
             : item
         )
         .filter(
-          (item) => item.quantity > 0
+          (item) =>
+            item.quantity > 0
         )
     );
   };
 
-  // ========================================
-  // REMOVE COMPLETE CART ITEM
-  // ========================================
-
-  const removeFromCart = (itemId) => {
+  const removeFromCart = (
+    itemId
+  ) => {
     setCart((prev) =>
       prev.filter(
-        (item) => item.id !== itemId
+        (item) =>
+          item.id !== itemId
       )
     );
   };
-
-  // ========================================
-  // CLEAR CART
-  // ========================================
 
   const clearCart = () => {
     setCart([]);
@@ -231,69 +273,98 @@ function CustomerHome() {
 
   // ========================================
   // PLACE ORDER
-  //
-  // Frontend sends only:
-  // menuItemId + quantity
-  //
-  // Backend securely gets prices from DB
-  // and calculates final order total.
   // ========================================
 
-  const handlePlaceOrder = async () => {
-    if (cart.length === 0) {
-      alert("Your cart is empty");
-      return;
-    }
+  const handlePlaceOrder =
+    async () => {
+      if (cart.length === 0) {
+        alert(
+          "Your cart is empty"
+        );
 
-    // Prevent accidental double submission
-    if (placingOrder) {
-      return;
-    }
+        return;
+      }
 
-    try {
-      setPlacingOrder(true);
+      if (placingOrder) {
+        return;
+      }
 
-      const orderItems = cart.map(
-        (item) => ({
-          menuItemId: item.id,
-          quantity: item.quantity,
-        })
-      );
+      try {
+        setPlacingOrder(true);
 
-      const response = await api.post(
-        "/orders",
-        {
-          items: orderItems,
-        }
-      );
+        const orderItems =
+          cart.map((item) => ({
+            menuItemId: item.id,
+            quantity:
+              item.quantity,
+          }));
 
-      const newOrder =
-        response.data.order;
+        const response =
+          await api.post(
+            "/orders",
+            {
+              items:
+                orderItems,
+            }
+          );
 
-      // New order immediately appears
-      // at top of My Orders.
-      setOrders((prev) => [
-        newOrder,
-        ...prev,
-      ]);
+        const newOrder =
+          response.data.order;
 
-      // Successful order clears cart
-      setCart([]);
+        setOrders((prev) => [
+          newOrder,
+          ...prev,
+        ]);
 
-      alert(response.data.message);
-    } catch (error) {
-      console.error(
-        "Place order error:",
-        error
-      );
+        setCart([]);
 
-      alert(
-        error.response?.data?.message ||
-          "Failed to place order"
-      );
-    } finally {
-      setPlacingOrder(false);
-    }
+        alert(
+          response.data.message
+        );
+      } catch (error) {
+        console.error(
+          "Place order error:",
+          error
+        );
+
+        alert(
+          error.response?.data
+            ?.message ||
+            "Failed to place order"
+        );
+      } finally {
+        setPlacingOrder(false);
+      }
+    };
+
+  // ========================================
+  // HELPERS
+  // ========================================
+
+  const cartCount =
+    cart.reduce(
+      (total, item) =>
+        total + item.quantity,
+      0
+    );
+
+  const activeOrders =
+    orders.filter((order) =>
+      [
+        "PENDING",
+        "ACCEPTED",
+        "PREPARING",
+        "READY",
+      ].includes(order.status)
+    ).length;
+
+  const scrollTo = (id) => {
+    document
+      .getElementById(id)
+      ?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
   };
 
   // ========================================
@@ -301,67 +372,441 @@ function CustomerHome() {
   // ========================================
 
   return (
-    <div>
+    <div className="dineflow-site">
       {/* =====================================
-          CUSTOMER HEADER
+          INTRO CURTAIN
       ====================================== */}
 
-      <h1>DineFlow</h1>
+      <div
+        className="intro-curtain"
+        aria-hidden="true"
+      >
+        <b>
+          DINE<span>FLOW</span>
+        </b>
 
-      <p>
-        Welcome to DineFlow Customer Portal
-      </p>
-
-      <LogoutButton />
-
-      {/* =====================================
-          ORDER TRACKING
-      ====================================== */}
-
-      <OrderTracking
-        orders={orders}
-        loading={ordersLoading}
-        error={ordersError}
-      />
+        <i />
+      </div>
 
       {/* =====================================
-          RESTAURANT MENU
+          HEADER
       ====================================== */}
 
-      <MenuSection
-        menuItems={menuItems}
-        loading={menuLoading}
-        error={menuError}
-        onAddToCart={addToCart}
-      />
+      <header
+        className={
+          headerScrolled
+            ? "site-header scrolled"
+            : "site-header"
+        }
+      >
+        <button
+          type="button"
+          className="nav-pill menu-pill"
+          onClick={() =>
+            scrollTo("menu")
+          }
+        >
+          ☰ Menu
+        </button>
+
+        <button
+          type="button"
+          className="site-logo"
+          onClick={() =>
+            scrollTo("home")
+          }
+        >
+          DINE<span>FLOW</span>
+        </button>
+
+        <nav className="site-navigation">
+          <button
+            type="button"
+            onClick={() =>
+              scrollTo("orders")
+            }
+          >
+            Orders
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              scrollTo(
+                "reservations"
+              )
+            }
+          >
+            Reserve
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              scrollTo("location")
+            }
+          >
+            Visit
+          </button>
+        </nav>
+
+        <button
+          type="button"
+          className="nav-pill cart-header-pill"
+          onClick={() =>
+            scrollTo("cart")
+          }
+        >
+          Cart ·{" "}
+          <span>
+            {cartCount}
+          </span>
+        </button>
+
+        <div className="header-logout">
+          <LogoutButton />
+        </div>
+      </header>
 
       {/* =====================================
-          SHOPPING CART
+          MAIN
       ====================================== */}
 
-      <CartSection
-        cart={cart}
-        placingOrder={placingOrder}
-        onIncrease={increaseQuantity}
-        onDecrease={decreaseQuantity}
-        onRemove={removeFromCart}
-        onClear={clearCart}
-        onPlaceOrder={handlePlaceOrder}
-      />
+      <main className="site-main">
+        {/* HERO */}
+
+        <section
+          id="home"
+          ref={heroRef}
+          className="maison-hero"
+          onPointerMove={
+            handleHeroPointerMove
+          }
+        >
+          <div
+            className="hero-orbs"
+            aria-hidden="true"
+          >
+            <i className="hero-orb hero-orb-one" />
+            <i className="hero-orb hero-orb-two" />
+          </div>
+
+          <div className="hero-copy">
+            <p className="hero-eyebrow">
+              DINEFLOW · SMART
+              RESTAURANT EXPERIENCE
+            </p>
+
+            <h1>
+              Good food.
+              <br />
+
+              <em>
+                Beautifully
+              </em>{" "}
+              managed.
+            </h1>
+
+            <p className="hero-lead">
+              Order with ease, explore
+              nutrition, reserve your
+              table and follow every
+              meal from kitchen to
+              service.
+            </p>
+
+            <div className="hero-buttons">
+              <button
+                type="button"
+                className="pill dark-pill"
+                onClick={() =>
+                  scrollTo("menu")
+                }
+              >
+                Explore the menu
+              </button>
+
+              <button
+                type="button"
+                className="pill"
+                onClick={() =>
+                  scrollTo(
+                    "reservations"
+                  )
+                }
+              >
+                Reserve a table
+              </button>
+            </div>
+          </div>
+
+          {/* DINEFLOW EXPERIENCE BOX */}
+
+          <div className="concierge-card">
+            <div className="concierge-heading">
+              <div>
+                <h3>
+                  Your DineFlow
+                  experience
+                </h3>
+
+                <p>
+                  Everything you need
+                  for a smoother meal.
+                </p>
+              </div>
+
+              <span className="ai-tag">
+                LIVE
+              </span>
+            </div>
+
+            <div className="concierge-grid">
+              <button
+                type="button"
+                onClick={() =>
+                  scrollTo("menu")
+                }
+              >
+                <span>
+                  Explore
+                </span>
+
+                <strong>
+                  Menu
+                </strong>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  scrollTo("orders")
+                }
+              >
+                <span>
+                  Track
+                </span>
+
+                <strong>
+                  {activeOrders > 0
+                    ? `${activeOrders} active`
+                    : "Orders"}
+                </strong>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  scrollTo(
+                    "reservations"
+                  )
+                }
+              >
+                <span>
+                  Plan
+                </span>
+
+                <strong>
+                  Reserve
+                </strong>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  scrollTo("location")
+                }
+              >
+                <span>
+                  Find
+                </span>
+
+                <strong>
+                  DineFlow
+                </strong>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* =====================================
+            MENU
+        ====================================== */}
+
+        <section
+          id="menu"
+          className="site-section"
+        >
+          <div className="section-intro">
+            <p>
+              THE CARTE
+            </p>
+
+            <h2 className="section-title">
+              Made for the moment.
+            </h2>
+
+            <span>
+              Explore the DineFlow menu,
+              check nutrition and add
+              your favourites to cart.
+            </span>
+          </div>
+
+          <MenuSection
+            menuItems={menuItems}
+            loading={menuLoading}
+            error={menuError}
+            onAddToCart={addToCart}
+          />
+        </section>
+
+        {/* =====================================
+            CART
+        ====================================== */}
+
+        <section
+          id="cart"
+          className="site-section"
+        >
+          <div className="section-intro">
+            <p>
+              YOUR SELECTION
+            </p>
+
+            <h2 className="section-title">
+              Your table,
+              your choices.
+            </h2>
+
+            <span>
+              Review quantities before
+              sending your order to the
+              DineFlow kitchen.
+            </span>
+          </div>
+
+          <CartSection
+            cart={cart}
+            placingOrder={
+              placingOrder
+            }
+            onIncrease={
+              increaseQuantity
+            }
+            onDecrease={
+              decreaseQuantity
+            }
+            onRemove={
+              removeFromCart
+            }
+            onClear={clearCart}
+            onPlaceOrder={
+              handlePlaceOrder
+            }
+          />
+        </section>
+
+        {/* =====================================
+            ORDERS
+        ====================================== */}
+
+        <section
+          id="orders"
+          className="site-section"
+        >
+          <div className="section-intro">
+            <p>
+              LIVE FROM THE KITCHEN
+            </p>
+
+            <h2 className="section-title">
+              Follow your order.
+            </h2>
+
+            <span>
+              Active orders stay visible
+              while older orders remain
+              compact in your history.
+            </span>
+          </div>
+
+          <OrderTracking
+            orders={orders}
+            loading={
+              ordersLoading
+            }
+            error={
+              ordersError
+            }
+          />
+        </section>
+
+        {/* =====================================
+            RESERVATIONS
+        ====================================== */}
+
+        <section
+          id="reservations"
+          className="site-section"
+        >
+          <div className="section-intro">
+            <p>
+              YOUR NEXT TABLE
+            </p>
+
+            <h2 className="section-title">
+              Make time for dinner.
+            </h2>
+
+            <span>
+              Check availability,
+              choose your table and
+              keep reservation history
+              organised.
+            </span>
+          </div>
+
+          <ReservationSection />
+        </section>
+
+        {/* =====================================
+            LOCATION
+        ====================================== */}
+
+        <section
+          id="location"
+          className="site-section location-section"
+        >
+          <RestaurantLocation />
+        </section>
+      </main>
 
       {/* =====================================
-          TABLE RESERVATIONS
-          Existing component remains unchanged.
+          FOOTER
       ====================================== */}
 
-      <ReservationSection />
+      <footer className="site-footer">
+        <button
+          type="button"
+          className="site-logo footer-logo"
+          onClick={() =>
+            scrollTo("home")
+          }
+        >
+          DINE<span>FLOW</span>
+        </button>
 
-      {/* =====================================
-          RESTAURANT LOCATION
-      ====================================== */}
-      
-      <RestaurantLocation />
-      
+        <p>
+          Smart Restaurant Management
+          & Dining Intelligence
+        </p>
+
+        <small>
+          © 2026 DineFlow ·
+          Dehradun, Uttarakhand
+        </small>
+      </footer>
     </div>
   );
 }

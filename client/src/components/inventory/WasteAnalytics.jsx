@@ -2,10 +2,6 @@ import { useEffect, useState } from "react";
 import api from "../../services/api";
 
 function WasteAnalytics() {
-  // ========================================
-  // STATE - WASTE ANALYTICS
-  // ========================================
-
   const [summary, setSummary] =
     useState(null);
 
@@ -24,348 +20,311 @@ function WasteAnalytics() {
   const [error, setError] =
     useState("");
 
-  // ========================================
-  // FETCH WASTE ANALYTICS
-  // ========================================
+  const fetchWasteAnalytics =
+    async () => {
+      try {
+        setError("");
 
-  const fetchWasteAnalytics = async () => {
-    try {
-      setError("");
+        const response = await api.get(
+          "/analytics/waste"
+        );
 
-      const response = await api.get(
-        "/analytics/waste"
-      );
+        setSummary(
+          response.data.summary
+        );
 
-      setSummary(response.data.summary);
-      setInsight(response.data.insight);
+        setInsight(
+          response.data.insight
+        );
 
-      setItemWaste(
-        response.data.itemWaste
-      );
+        setItemWaste(
+          response.data.itemWaste
+        );
 
-      setRecentWaste(
-        response.data.recentWaste
-      );
-    } catch (error) {
-      console.error(
-        "Waste analytics fetch error:",
-        error
-      );
+        setRecentWaste(
+          response.data.recentWaste
+        );
+      } catch (error) {
+        console.error(
+          "Waste analytics fetch error:",
+          error
+        );
 
-      setError(
-        error.response?.data?.message ||
-          "Failed to load waste analytics"
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // ========================================
-  // AUTO-SYNC
-  //
-  // Waste may be recorded by Inventory Staff
-  // while Manager dashboard is already open.
-  // ========================================
+        setError(
+          error.response?.data?.message ||
+            "Failed to load waste analytics"
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
 
   useEffect(() => {
     fetchWasteAnalytics();
 
-    const interval = setInterval(() => {
-      fetchWasteAnalytics();
-    }, 5000);
+    const interval = setInterval(
+      fetchWasteAnalytics,
+      5000
+    );
 
-    return () => {
+    return () =>
       clearInterval(interval);
-    };
   }, []);
-
-  // ========================================
-  // INSIGHT ICON
-  // ========================================
-
-  const getInsightIcon = (level) => {
-    switch (level) {
-      case "HIGH":
-        return "🔴";
-
-      case "MODERATE":
-        return "⚠️";
-
-      case "LOW":
-        return "🟡";
-
-      default:
-        return "✅";
-    }
-  };
-
-  // ========================================
-  // FORMAT DATE
-  // ========================================
 
   const formatDateTime = (value) => {
     if (!value) {
-      return "-";
+      return "—";
     }
 
-    return new Date(
-      value
-    ).toLocaleString();
+    return new Date(value).toLocaleString(
+      "en-IN",
+      {
+        day: "numeric",
+        month: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      }
+    );
   };
 
-  // ========================================
-  // UI
-  // ========================================
+  if (loading) {
+    return (
+      <section className="manager-loading-card">
+        <span>WASTE INTELLIGENCE</span>
+        <h2>Analysing waste activity...</h2>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className="manager-error-card">
+        <span>WASTE</span>
+        <h2>Analytics unavailable.</h2>
+        <p>{error}</p>
+      </section>
+    );
+  }
+
+  if (!summary) {
+    return null;
+  }
 
   return (
-    <section>
-      <hr />
+    <section className="manager-module waste-management">
+      <div className="manager-section-heading">
+        <div>
+          <span>WASTE INTELLIGENCE</span>
 
-      <h2>Waste Analytics</h2>
+          <h2>Waste analytics</h2>
 
-      {loading && (
-        <p>
-          Loading waste analytics...
-        </p>
+          <p>
+            Monitor ingredient loss and
+            identify recurring waste
+            patterns.
+          </p>
+        </div>
+
+        <div className="live-indicator">
+          <i />
+          Live
+        </div>
+      </div>
+
+      <div className="analytics-summary-grid">
+        <article>
+          <span>WASTE EVENTS</span>
+          <strong>
+            {summary.totalWasteEvents}
+          </strong>
+        </article>
+
+        <article>
+          <span>ITEMS WITH WASTE</span>
+          <strong>
+            {summary.itemsWithWaste}
+          </strong>
+        </article>
+
+        {summary.highestWasteItem && (
+          <article className="warning wide">
+            <span>HIGHEST FREQUENCY</span>
+
+            <strong>
+              {
+                summary.highestWasteItem
+                  .name
+              }
+            </strong>
+
+            <small>
+              {
+                summary.highestWasteItem
+                  .wasteEvents
+              }{" "}
+              events ·{" "}
+              {Number(
+                summary.highestWasteItem
+                  .totalWaste
+              ).toFixed(3)}{" "}
+              {
+                summary.highestWasteItem
+                  .unit
+              }
+            </small>
+          </article>
+        )}
+      </div>
+
+      {insight && (
+        <div
+          className={`manager-insight-card insight-${insight.level.toLowerCase()}`}
+        >
+          <div className="insight-dot" />
+
+          <div>
+            <span>
+              SMART WASTE INSIGHT ·{" "}
+              {insight.level}
+            </span>
+
+            <p>{insight.message}</p>
+          </div>
+        </div>
       )}
 
-      {error && (
-        <p>{error}</p>
-      )}
+      <div className="manager-two-column">
+        <div className="manager-panel">
+          <div className="manager-panel-head">
+            <div>
+              <span>BY INGREDIENT</span>
+              <h3>Waste totals</h3>
+            </div>
 
-      {!loading &&
-        !error &&
-        summary && (
-          <>
-            {/* =================================
-                SUMMARY
-            ================================= */}
+            <small>
+              {itemWaste.length} items
+            </small>
+          </div>
 
-            <h3>Waste Summary</h3>
+          {itemWaste.length === 0 ? (
+            <div className="all-clear">
+              <i>✓</i>
 
-            <p>
-              Total Waste Events:{" "}
-              <strong>
-                {summary.totalWasteEvents}
-              </strong>
-            </p>
+              <div>
+                <strong>
+                  No waste recorded.
+                </strong>
 
-            <p>
-              Items With Waste:{" "}
-              <strong>
-                {summary.itemsWithWaste}
-              </strong>
-            </p>
-
-            {summary.highestWasteItem && (
-              <>
                 <p>
-                  Highest Waste Frequency:{" "}
-                  <strong>
-                    {
-                      summary
-                        .highestWasteItem
-                        .name
+                  Waste events will appear
+                  here automatically.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="waste-item-list">
+              {itemWaste.map(
+                (item, index) => (
+                  <div
+                    key={
+                      item.inventoryItemId
                     }
-                  </strong>
-                </p>
+                  >
+                    <span>
+                      {String(
+                        index + 1
+                      ).padStart(2, "0")}
+                    </span>
 
-                <p>
-                  Waste Events:{" "}
-                  {
-                    summary
-                      .highestWasteItem
-                      .wasteEvents
-                  }
-                </p>
+                    <strong>
+                      {item.name}
+                    </strong>
 
-                <p>
-                  Recorded Waste:{" "}
-                  {
-                    summary
-                      .highestWasteItem
-                      .totalWaste
-                  }{" "}
-                  {
-                    summary
-                      .highestWasteItem
-                      .unit
-                  }
-                </p>
-              </>
-            )}
+                    <p>
+                      {Number(
+                        item.totalWaste
+                      ).toFixed(3)}{" "}
+                      {item.unit}
+                    </p>
 
-            {/* =================================
-                SMART WASTE INSIGHT
-            ================================= */}
+                    <small>
+                      {item.wasteEvents}{" "}
+                      events
+                    </small>
+                  </div>
+                )
+              )}
+            </div>
+          )}
+        </div>
 
-            {insight && (
-              <>
-                <h3>
-                  Smart Waste Insight
-                </h3>
+        <div className="manager-panel">
+          <div className="manager-panel-head">
+            <div>
+              <span>RECENT ACTIVITY</span>
+              <h3>Latest waste events</h3>
+            </div>
 
-                <p>
-                  {getInsightIcon(
-                    insight.level
-                  )}{" "}
-                  <strong>
-                    {insight.level}
-                  </strong>
-                </p>
+            <small>
+              {recentWaste.length} events
+            </small>
+          </div>
 
-                <p>
-                  {insight.message}
-                </p>
-              </>
-            )}
-
-            <hr />
-
-            {/* =================================
-                ITEM-WISE WASTE
-            ================================= */}
-
-            <h3>
-              Item-wise Waste
-            </h3>
-
-            {itemWaste.length === 0 ? (
-              <p>
-                No waste has been recorded.
-              </p>
-            ) : (
-              <table
-                border="1"
-                cellPadding="10"
-              >
-                <thead>
-                  <tr>
-                    <th>Item</th>
-                    <th>Total Waste</th>
-                    <th>Waste Events</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {itemWaste.map(
-                    (item) => (
-                      <tr
-                        key={
-                          item.inventoryItemId
-                        }
-                      >
-                        <td>
-                          {item.name}
-                        </td>
-
-                        <td>
-                          {Number(
-                            item.totalWaste
-                          ).toFixed(3)}
-                          {" "}
-                          {item.unit}
-                        </td>
-
-                        <td>
-                          {
-                            item.wasteEvents
-                          }
-                        </td>
-                      </tr>
-                    )
-                  )}
-                </tbody>
-              </table>
-            )}
-
-            <hr />
-
-            {/* =================================
-                RECENT WASTE ACTIVITY
-            ================================= */}
-
-            <h3>
-              Recent Waste Activity
-            </h3>
-
-            {recentWaste.length === 0 ? (
-              <p>
-                No recent waste activity.
-              </p>
-            ) : (
-              <table
-                border="1"
-                cellPadding="10"
-              >
-                <thead>
-                  <tr>
-                    <th>Item</th>
-                    <th>Quantity</th>
-                    <th>Reason</th>
-                    <th>Recorded By</th>
-                    <th>Date</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {recentWaste.map(
-                    (transaction) => (
-                      <tr
-                        key={
-                          transaction.id
-                        }
-                      >
-                        <td>
+          {recentWaste.length === 0 ? (
+            <div className="manager-empty-state">
+              No recent waste activity.
+            </div>
+          ) : (
+            <div className="waste-activity-list">
+              {recentWaste
+                .slice(0, 8)
+                .map(
+                  (transaction) => (
+                    <article
+                      key={
+                        transaction.id
+                      }
+                    >
+                      <div>
+                        <strong>
                           {
                             transaction.name
                           }
-                        </td>
+                        </strong>
 
-                        <td>
-                          {Number(
-                            transaction.quantity
-                          ).toFixed(3)}
-                          {" "}
-                          {
-                            transaction.unit
-                          }
-                        </td>
-
-                        <td>
-                          {transaction.note ||
-                            "-"}
-                        </td>
-
-                        <td>
-                          {
-                            transaction
-                              .performedBy
-                              .name
-                          }
-                          {" ("}
-                          {
-                            transaction
-                              .performedBy
-                              .role
-                          }
-                          {")"}
-                        </td>
-
-                        <td>
+                        <span>
                           {formatDateTime(
                             transaction.createdAt
                           )}
-                        </td>
-                      </tr>
-                    )
-                  )}
-                </tbody>
-              </table>
-            )}
-          </>
-        )}
+                        </span>
+                      </div>
+
+                      <p>
+                        {Number(
+                          transaction.quantity
+                        ).toFixed(3)}{" "}
+                        {transaction.unit}
+                      </p>
+
+                      <small>
+                        {transaction.note ||
+                          "No reason provided"}
+                      </small>
+
+                      <span>
+                        {
+                          transaction
+                            .performedBy
+                            .name
+                        }
+                      </span>
+                    </article>
+                  )
+                )}
+            </div>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

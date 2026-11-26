@@ -70,6 +70,10 @@ const notificationRoutes = require(
   "./routes/notificationRoutes"
 );
 
+// Indian Food / Market Intelligence
+const indianFoodRoutes = require(
+  "./routes/indianFoodRoutes"
+);
 
 // ========================================
 // EXPRESS APP
@@ -158,6 +162,12 @@ app.use(
 app.use(
   "/api/notifications",
   notificationRoutes
+);
+
+// Indian Food / Market Intelligence
+app.use(
+  "/api/indian-food",
+  indianFoodRoutes
 );
 
 // ========================================
