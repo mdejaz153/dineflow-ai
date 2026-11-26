@@ -19,7 +19,12 @@ datasource db {
 // ENUMS
 // ========================================
 
-// User roles available in DineFlow
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum UserRole {
   CUSTOMER
   CHEF
@@ -28,13 +33,28 @@ enum UserRole {
   MANAGER
 }
 
-// User account status
+enum DietaryType {
+  VEG
+  NON_VEG
+}
+
+enum AllergenType {
+  DAIRY
+  GLUTEN
+  PEANUT
+  TREE_NUT
+  EGG
+  SOY
+  SESAME
+  SHELLFISH
+  FISH
+}
+
 enum UserStatus {
   ACTIVE
   INACTIVE
 }
 
-// Order lifecycle
 enum OrderStatus {
   PENDING
   ACCEPTED
@@ -44,7 +64,6 @@ enum OrderStatus {
   CANCELLED
 }
 
-// Physical restaurant table status
 enum TableStatus {
   AVAILABLE
   RESERVED
@@ -53,7 +72,6 @@ enum TableStatus {
   DISABLED
 }
 
-// Reservation lifecycle
 enum ReservationStatus {
   CONFIRMED
   SEATED
@@ -62,7 +80,6 @@ enum ReservationStatus {
   NO_SHOW
 }
 
-// Inventory stock movement type
 enum InventoryTransactionType {
   STOCK_IN
   WASTE
@@ -70,7 +87,6 @@ enum InventoryTransactionType {
   CONSUMPTION
 }
 
-// Procurement / reorder lifecycle
 enum ReorderStatus {
   PENDING
   APPROVED
@@ -80,13 +96,6 @@ enum ReorderStatus {
 
 // ========================================
 // USER
-//
-// Represents:
-// - Customer
-// - Chef
-// - Waiter
-// - Inventory Staff
-// - Manager
 // ========================================
 
 model User {
@@ -109,6 +118,9 @@ model User {
   // Customer table reservations
   reservations Reservation[]
 
+  // Customer reviews
+  reviews Review[]
+
   // Inventory operations performed by user
   inventoryTransactions InventoryTransaction[]
 
@@ -124,7 +136,6 @@ model User {
 
 // ========================================
 // EMPLOYEE
-// Extra staff information
 // ========================================
 
 model Employee {
@@ -135,17 +146,11 @@ model Employee {
   shift        String?
   joinedAt     DateTime @default(now())
 
-  // Employee belongs to one User
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 // ========================================
 // MENU CATEGORY
-//
-// Examples:
-// Pizza
-// Drinks
-// Desserts
 // ========================================
 
 model MenuCategory {
@@ -154,85 +159,81 @@ model MenuCategory {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // One category contains many menu items
   items MenuItem[]
 }
 
 // ========================================
 // MENU ITEM
-// Individual restaurant dish
 // ========================================
 
 model MenuItem {
-  id          Int      @id @default(autoincrement())
+  id          Int         @id @default(autoincrement())
   name        String
   description String?
-  price       Decimal  @db.Decimal(10, 2)
+  price       Decimal     @db.Decimal(10, 2)
   imageUrl    String?
   prepTime    Int?
-  isAvailable Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  isAvailable Boolean     @default(true)
+  dietaryType DietaryType @default(VEG)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 
-  // Category relationship
   categoryId Int
   category   MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
 
   // Dish can appear in many orders
-  orderItems        OrderItem[]
-  // Ingredients required to prepare this dish
+  orderItems OrderItem[]
+
+  // Ingredients required to prepare dish
   recipeIngredients RecipeIngredient[]
+
+  // Customer reviews
+  reviews Review[]
 }
 
 // ========================================
 // ORDER
-// Complete order placed by customer
 // ========================================
 
 model Order {
   id     Int         @id @default(autoincrement())
   status OrderStatus @default(PENDING)
 
-  // Backend-calculated order total
   total Decimal @db.Decimal(10, 2)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Customer who placed order
   customerId Int
   customer   User @relation(fields: [customerId], references: [id], onDelete: Restrict)
 
   // Dishes inside order
   items OrderItem[]
+
+  // Reviews originating from this order
+  reviews Review[]
 }
 
 // ========================================
 // ORDER ITEM
-// One line/dish inside an order
 // ========================================
 
 model OrderItem {
   id Int @id @default(autoincrement())
 
-  // Number of units ordered
   quantity Int
 
-  // Price snapshot at time order was placed
   unitPrice Decimal @db.Decimal(10, 2)
 
-  // Parent order
   orderId Int
   order   Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
-  // Ordered menu item
   menuItemId Int
   menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Restrict)
 }
 
 // ========================================
 // RESTAURANT TABLE
-// Physical table inside restaurant
 // ========================================
 
 model RestaurantTable {
@@ -244,22 +245,18 @@ model RestaurantTable {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Reservation history for this table
   reservations Reservation[]
 }
 
 // ========================================
 // RESERVATION
-// Customer table booking
 // ========================================
 
 model Reservation {
   id Int @id @default(autoincrement())
 
-  // Number of guests
   guestCount Int
 
-  // Reservation time window
   startTime DateTime
   endTime   DateTime
 
@@ -270,84 +267,62 @@ model Reservation {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Customer who booked
   customerId Int
   customer   User @relation(fields: [customerId], references: [id], onDelete: Restrict)
 
-  // Reserved table
   tableId Int
   table   RestaurantTable @relation(fields: [tableId], references: [id], onDelete: Restrict)
 
-  // Helps overlap/availability queries
   @@index([tableId, startTime, endTime])
-  // Helps customer reservation queries
   @@index([customerId])
 }
 
 // ========================================
 // INVENTORY ITEM
-//
-// Examples:
-// Mozzarella - kg
-// Tomato     - kg
-// Milk       - L
-// Chicken    - kg
 // ========================================
 
 model InventoryItem {
   id Int @id @default(autoincrement())
 
-  // Ingredient/material name
   name String @unique
 
-  // Measurement unit:
-  // kg, g, L, ml, pcs, etc.
   unit String
 
-  // Current available quantity
   currentStock Decimal @default(0) @db.Decimal(12, 3)
 
-  // Low-stock threshold
   currentStockMinimumPlaceholder String? @ignore
   minimumStock                   Decimal @default(0) @db.Decimal(12, 3)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Complete stock movement history
   transactions InventoryTransaction[]
 
-  // Procurement/reorder history
-  reorderRequests   ReorderRequest[]
-  // Recipes that use this inventory item
+  reorderRequests ReorderRequest[]
+
   recipeIngredients RecipeIngredient[]
+
+  allergens InventoryItemAllergen[]
 }
 
 // ========================================
 // INVENTORY TRANSACTION
-//
-// Audit trail for every stock movement.
 // ========================================
 
 model InventoryTransaction {
   id Int @id @default(autoincrement())
 
-  // STOCK_IN / WASTE / ADJUSTMENT
   type InventoryTransactionType
 
-  // Positive magnitude of stock operation
   quantity Decimal @db.Decimal(12, 3)
 
-  // Optional explanation
   note String?
 
   createdAt DateTime @default(now())
 
-  // Inventory item affected
   inventoryItemId Int
   inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
 
-  // User who performed operation
   performedById Int
   performedBy   User @relation(fields: [performedById], references: [id], onDelete: Restrict)
 
@@ -357,82 +332,43 @@ model InventoryTransaction {
 
 // ========================================
 // REORDER REQUEST
-//
-// Procurement workflow:
-//
-// Inventory Staff
-//      ↓
-// PENDING
-//      ↓
-// Manager
-// APPROVED / REJECTED
-//      ↓
-// Approved delivery arrives
-//      ↓
-// Inventory Staff
-//      ↓
-// RECEIVED
-//      ↓
-// Inventory automatically increases
 // ========================================
 
 model ReorderRequest {
   id Int @id @default(autoincrement())
 
-  // Quantity requested from supplier
   quantity Decimal @db.Decimal(12, 3)
 
-  // Optional reason/procurement note
   note String?
 
-  // Current procurement status
   status ReorderStatus @default(PENDING)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Manager review timestamp
   reviewedAt DateTime?
-
-  // Physical delivery received timestamp
   receivedAt DateTime?
-
-  // ========================================
-  // INVENTORY ITEM
-  // ========================================
 
   inventoryItemId Int
   inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
 
-  // ========================================
-  // CREATED BY
-  // Inventory Staff who requested stock
-  // ========================================
-
   createdById Int
   createdBy   User @relation("ReorderCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-
-  // ========================================
-  // REVIEWED BY
-  // Manager who approved/rejected request
-  // ========================================
 
   reviewedById Int?
   reviewedBy   User? @relation("ReorderReviewedBy", fields: [reviewedById], references: [id], onDelete: Restrict)
 
-  // ========================================
-  // RECEIVED BY
-  // Inventory Staff who received delivery
-  // ========================================
-
   receivedById Int?
   receivedBy   User? @relation("ReorderReceivedBy", fields: [receivedById], references: [id], onDelete: Restrict)
 
-  // Useful indexes
   @@index([inventoryItemId])
   @@index([status])
   @@index([createdById])
 }
+
+// ========================================
+// RECIPE INGREDIENT
+// ========================================
 
 model RecipeIngredient {
   id Int @id @default(autoincrement())
@@ -448,4 +384,77 @@ model RecipeIngredient {
   @@unique([menuItemId, inventoryItemId])
   @@index([menuItemId])
   @@index([inventoryItemId])
+}
+
+// ========================================
+// INVENTORY ITEM ALLERGEN
+// ========================================
+
+model InventoryItemAllergen {
+  id Int @id @default(autoincrement())
+
+  allergen AllergenType
+
+  inventoryItemId Int
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+
+  @@unique([inventoryItemId, allergen])
+  @@index([allergen])
+}
+
+// ========================================
+// CUSTOMER REVIEW
+//
+// Verified review architecture:
+//
+// Customer
+//   ↓
+// SERVED Order
+//   ↓
+// Ordered MenuItem
+//   ↓
+// Review
+//
+// Backend will verify the order before
+// allowing review creation.
+// ========================================
+
+model Review {
+  id Int @id @default(autoincrement())
+
+  // Rating: 1–5
+  rating Int
+
+  // Optional written feedback
+  comment String?
+
+  // Optional external image URL
+  photoUrl String?
+
+  // Manager moderation
+  status ReviewStatus @default(PENDING)
+
+  // Customer who wrote review
+  customerId Int
+  customer   User @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  // Dish being reviewed
+  menuItemId Int
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+
+  // Served order proving purchase
+  orderId Int
+  order   Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // One review for this dish per order
+  @@unique([customerId, menuItemId, orderId])
+  // Public approved reviews
+  @@index([menuItemId, status])
+  // Customer review history
+  @@index([customerId])
+  // Manager/order lookup
+  @@index([orderId])
 }

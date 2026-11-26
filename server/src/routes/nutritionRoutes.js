@@ -1,4 +1,6 @@
-const express = require("express");
+const express = require(
+  "express"
+);
 
 const {
   protect,
@@ -15,39 +17,65 @@ const {
 const {
   searchNutrition,
   getNutritionDetails,
+  getMenuItemNutrition,
 } = require(
   "../controllers/nutritionController"
 );
 
-const router = express.Router();
+const router =
+  express.Router();
 
 // ========================================
 // NUTRITION SEARCH
-//
-// Customer + Manager can access.
 // ========================================
 
 router.get(
   "/search",
+
   protect,
+
   authorizeRoles(
     "CUSTOMER",
     "MANAGER"
   ),
+
   searchNutrition
 );
 
 // ========================================
-// NUTRITION DETAIL
+// DINEFLOW MENU ITEM NUTRITION
+//
+// IMPORTANT:
+// Must stay before /:fdcId
 // ========================================
 
 router.get(
-  "/:fdcId",
+  "/menu-item/:menuItemId",
+
   protect,
+
   authorizeRoles(
     "CUSTOMER",
     "MANAGER"
   ),
+
+  getMenuItemNutrition
+);
+
+// ========================================
+// USDA FOOD DETAIL
+// ========================================
+
+router.get(
+  "/:fdcId",
+
+  protect,
+
+  authorizeRoles(
+    "CUSTOMER",
+    "MANAGER"
+  ),
+
   getNutritionDetails
 );
 

@@ -5,7 +5,7 @@ import {
 } from "react";
 
 import api from "../../services/api";
-
+import DineFlowAssistant from "../../components/customer/DineFlowAssistant";
 import LogoutButton from "../../components/LogoutButton";
 
 import MenuSection from "../../components/customer/MenuSection";
@@ -565,6 +565,20 @@ function CustomerHome() {
               <button
                 type="button"
                 onClick={() =>
+                  scrollTo("assistant")
+                }
+              >
+                <span>
+                  Ask
+                </span>
+              
+                <strong>
+                  DineFlow AI
+                </strong>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
                   scrollTo("menu")
                 }
               >
@@ -627,6 +641,35 @@ function CustomerHome() {
               </button>
             </div>
           </div>
+          {/* =====================================
+              DINEFLOW AI
+          ====================================== */}
+          
+          <section
+            id="assistant"
+            className="site-section"
+          >
+            <div className="section-intro">
+              <p>
+                YOUR DINING CONCIERGE
+              </p>
+          
+              <h2 className="section-title">
+                Not sure what to order?
+              </h2>
+          
+              <span>
+                Tell DineFlow your budget,
+                dietary preference, time or
+                ingredients you need to avoid.
+              </span>
+            </div>
+          
+            <DineFlowAssistant
+              menuItems={menuItems}
+              onAddToCart={addToCart}
+            />
+          </section>
         </section>
 
         {/* =====================================

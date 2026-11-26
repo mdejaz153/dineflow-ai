@@ -35,6 +35,12 @@ const reservationRoutes = require("./routes/reservationRoutes");
 // Inventory management routes
 const inventoryRoutes = require("./routes/inventoryRoutes");
 
+// Food Intelligence routes
+const foodIntelligenceRoutes =
+  require(
+    "./routes/foodIntelligenceRoutes"
+  );
+
 // Inventory alerts routes
 const inventoryAlertRoutes = require(
   "./routes/inventoryAlertRoutes"
@@ -74,6 +80,24 @@ const notificationRoutes = require(
 const indianFoodRoutes = require(
   "./routes/indianFoodRoutes"
 );
+
+// Allergen routes
+const allergenRoutes =
+  require(
+    "./routes/allergenRoutes"
+  );
+
+// Recommendation routes
+  const recommendationRoutes =
+  require(
+    "./routes/recommendationRoutes"
+  );
+
+// AI routes
+  const aiRoutes =
+  require(
+    "./routes/aiRoutes"
+  );
 
 // ========================================
 // EXPRESS APP
@@ -168,6 +192,30 @@ app.use(
 app.use(
   "/api/indian-food",
   indianFoodRoutes
+);
+
+// Food Intelligence
+app.use(
+  "/api/food-intelligence",
+  foodIntelligenceRoutes
+);
+
+// Allergen Management
+app.use(
+  "/api/allergens",
+  allergenRoutes
+);
+
+// Recommendation routes
+app.use(
+  "/api/recommendations",
+  recommendationRoutes
+);
+
+// AI routes
+app.use(
+  "/api/ai",
+  aiRoutes
 );
 
 // ========================================

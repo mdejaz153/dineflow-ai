@@ -1,5 +1,10 @@
-import { useMemo, useState } from "react";
+import {
+  useMemo,
+  useState,
+} from "react";
+
 import api from "../../services/api";
+import "../../styles/foodIntelligence.css";
 
 function MenuSection({
   menuItems,
@@ -7,114 +12,109 @@ function MenuSection({
   error,
   onAddToCart,
 }) {
-  const [nutritionData, setNutritionData] =
-    useState({});
+  // ========================================
+  // FOOD INTELLIGENCE
+  // ========================================
 
   const [
-    loadingNutritionId,
-    setLoadingNutritionId,
+    intelligenceData,
+    setIntelligenceData,
+  ] = useState({});
+
+  const [
+    loadingIntelligenceId,
+    setLoadingIntelligenceId,
   ] = useState(null);
+
+  // ========================================
+  // SEARCH / CATEGORY
+  // ========================================
 
   const [searchQuery, setSearchQuery] =
     useState("");
 
-  const [activeCategory, setActiveCategory] =
-    useState("All");
+  const [
+    activeCategory,
+    setActiveCategory,
+  ] = useState("All");
 
   // ========================================
-  // NUTRITION SEARCH QUERY
+  // LOAD FOOD INTELLIGENCE
   // ========================================
 
-  const getNutritionSearchQuery = (item) => {
-    const name = item.name.toLowerCase();
+  const handleViewIntelligence =
+    async (item) => {
+      // Toggle already loaded panel
+      if (
+        intelligenceData[item.id]
+      ) {
+        setIntelligenceData(
+          (prev) => {
+            const updated = {
+              ...prev,
+            };
 
-    if (name.includes("margherita")) {
-      return "cheese pizza";
-    }
+            delete updated[
+              item.id
+            ];
 
-    if (name.includes("veg supreme")) {
-      return "vegetable pizza";
-    }
-
-    return item.name;
-  };
-
-  // ========================================
-  // NUTRITION
-  // ========================================
-
-  const handleViewNutrition = async (item) => {
-    if (nutritionData[item.id]) {
-      setNutritionData((prev) => {
-        const updated = { ...prev };
-        delete updated[item.id];
-        return updated;
-      });
-
-      return;
-    }
-
-    try {
-      setLoadingNutritionId(item.id);
-
-      const query =
-        getNutritionSearchQuery(item);
-
-      const response = await api.get(
-        "/nutrition/search",
-        {
-          params: {
-            q: query,
-          },
-        }
-      );
-
-      const results =
-        response.data.results || [];
-
-      if (results.length === 0) {
-        setNutritionData((prev) => ({
-          ...prev,
-
-          [item.id]: {
-            notFound: true,
-          },
-        }));
+            return updated;
+          }
+        );
 
         return;
       }
 
-      const bestMatch = results[0];
+      try {
+        setLoadingIntelligenceId(
+          item.id
+        );
 
-      setNutritionData((prev) => ({
-        ...prev,
+        const response =
+          await api.get(
+            `/food-intelligence/menu-item/${item.id}`
+          );
 
-        [item.id]: {
-          ...bestMatch,
-          source: response.data.source,
-        },
-      }));
-    } catch (error) {
-      console.error(
-        "Nutrition fetch error:",
-        error
-      );
+        setIntelligenceData(
+          (prev) => ({
+            ...prev,
 
-      setNutritionData((prev) => ({
-        ...prev,
+            [item.id]:
+              response.data,
+          })
+        );
+      } catch (error) {
+        console.error(
+          "Food intelligence fetch error:",
+          error
+        );
 
-        [item.id]: {
-          fetchError:
-            error.response?.data?.message ||
-            "Unable to load nutrition information",
-        },
-      }));
-    } finally {
-      setLoadingNutritionId(null);
-    }
-  };
+        setIntelligenceData(
+          (prev) => ({
+            ...prev,
 
-  const displayNutrient = (nutrient) => {
+            [item.id]: {
+              fetchError:
+                error.response?.data
+                  ?.message ||
+                "Unable to load food intelligence",
+            },
+          })
+        );
+      } finally {
+        setLoadingIntelligenceId(
+          null
+        );
+      }
+    };
+
+  // ========================================
+  // DISPLAY NUTRIENT
+  // ========================================
+
+  const displayNutrient = (
+    nutrient
+  ) => {
     if (!nutrient) {
       return "—";
     }
@@ -123,64 +123,114 @@ function MenuSection({
   };
 
   // ========================================
-  // CATEGORY + SEARCH
+  // PRICE POSITION
   // ========================================
 
-  const categories = useMemo(() => {
-    const values = menuItems
-      .map((item) => item.category?.name)
-      .filter(Boolean);
+  const getPricePositionLabel = (
+    position
+  ) => {
+    switch (position) {
+      case "BELOW_MARKET":
+        return "Below market";
 
-    return [
-      "All",
-      ...new Set(values),
-    ];
-  }, [menuItems]);
+      case "ABOVE_MARKET":
+        return "Above market";
 
-  const filteredItems = useMemo(() => {
-    const query =
-      searchQuery.trim().toLowerCase();
+      case "AT_MARKET":
+        return "At market";
 
-    return menuItems.filter((item) => {
-      const category =
-        item.category?.name || "";
+      default:
+        return "No comparison";
+    }
+  };
 
-      const matchesCategory =
-        activeCategory === "All" ||
-        category === activeCategory;
+  // ========================================
+  // CATEGORIES
+  // ========================================
 
-      const matchesSearch =
-        !query ||
-        item.name
-          .toLowerCase()
-          .includes(query) ||
-        (item.description || "")
-          .toLowerCase()
-          .includes(query) ||
-        category
-          .toLowerCase()
-          .includes(query);
+  const categories = useMemo(
+    () => {
+      const values =
+        menuItems
+          .map(
+            (item) =>
+              item.category
+                ?.name
+          )
+          .filter(Boolean);
 
-      return (
-        matchesCategory &&
-        matchesSearch
+      return [
+        "All",
+        ...new Set(values),
+      ];
+    },
+    [menuItems]
+  );
+
+  // ========================================
+  // FILTERED ITEMS
+  // ========================================
+
+  const filteredItems =
+    useMemo(() => {
+      const query =
+        searchQuery
+          .trim()
+          .toLowerCase();
+
+      return menuItems.filter(
+        (item) => {
+          const category =
+            item.category?.name ||
+            "";
+
+          const matchesCategory =
+            activeCategory ===
+              "All" ||
+            category ===
+              activeCategory;
+
+          const matchesSearch =
+            !query ||
+            item.name
+              .toLowerCase()
+              .includes(query) ||
+            (
+              item.description ||
+              ""
+            )
+              .toLowerCase()
+              .includes(query) ||
+            category
+              .toLowerCase()
+              .includes(query);
+
+          return (
+            matchesCategory &&
+            matchesSearch
+          );
+        }
       );
-    });
-  }, [
-    menuItems,
-    searchQuery,
-    activeCategory,
-  ]);
+    }, [
+      menuItems,
+      searchQuery,
+      activeCategory,
+    ]);
 
   // ========================================
-  // CARD INITIAL
+  // DISH INITIAL
   // ========================================
 
-  const getDishInitial = (name) => {
-    return name
-      ?.trim()
-      ?.charAt(0)
-      ?.toUpperCase() || "D";
+  const getDishInitial = (
+    name
+  ) => {
+    return (
+      name
+        ?.trim()
+        ?.charAt(0)
+        ?.toUpperCase() ||
+      "D"
+    );
   };
 
   // ========================================
@@ -190,7 +240,9 @@ function MenuSection({
   if (loading) {
     return (
       <div className="menu-state">
-        <span>THE CARTE</span>
+        <span>
+          THE CARTE
+        </span>
 
         <h3>
           Preparing today's menu...
@@ -202,22 +254,27 @@ function MenuSection({
   if (error) {
     return (
       <div className="menu-state menu-error">
-        <span>MENU UNAVAILABLE</span>
+        <span>
+          MENU UNAVAILABLE
+        </span>
 
-        <h3>
-          {error}
-        </h3>
+        <h3>{error}</h3>
       </div>
     );
   }
 
-  if (menuItems.length === 0) {
+  if (
+    menuItems.length === 0
+  ) {
     return (
       <div className="menu-state">
-        <span>THE CARTE</span>
+        <span>
+          THE CARTE
+        </span>
 
         <h3>
-          No dishes are available right now.
+          No dishes are available
+          right now.
         </h3>
       </div>
     );
@@ -233,7 +290,9 @@ function MenuSection({
 
       <div className="menu-toolbar">
         <div className="menu-search">
-          <span aria-hidden="true">
+          <span
+            aria-hidden="true"
+          >
             ⌕
           </span>
 
@@ -252,42 +311,50 @@ function MenuSection({
 
         <div className="menu-count">
           {filteredItems.length}{" "}
-          {filteredItems.length === 1
+          {filteredItems.length ===
+          1
             ? "dish"
             : "dishes"}
         </div>
       </div>
 
-      {/* CATEGORY PILLS */}
+      {/* CATEGORY */}
 
       <div className="menu-tabs">
-        {categories.map((category) => (
-          <button
-            type="button"
-            key={category}
-            className={
-              activeCategory === category
-                ? "menu-tab active"
-                : "menu-tab"
-            }
-            onClick={() =>
-              setActiveCategory(category)
-            }
-          >
-            {category}
-          </button>
-        ))}
+        {categories.map(
+          (category) => (
+            <button
+              type="button"
+              key={category}
+              className={
+                activeCategory ===
+                category
+                  ? "menu-tab active"
+                  : "menu-tab"
+              }
+              onClick={() =>
+                setActiveCategory(
+                  category
+                )
+              }
+            >
+              {category}
+            </button>
+          )
+        )}
       </div>
 
       {/* EMPTY SEARCH */}
 
-      {filteredItems.length === 0 && (
+      {filteredItems.length ===
+        0 && (
         <div className="menu-no-results">
-          <span>NO MATCHES</span>
+          <span>
+            NO MATCHES
+          </span>
 
           <h3>
-            Nothing found for
-            {" "}
+            Nothing found for{" "}
             “{searchQuery}”
           </h3>
 
@@ -296,7 +363,9 @@ function MenuSection({
             className="pill"
             onClick={() => {
               setSearchQuery("");
-              setActiveCategory("All");
+              setActiveCategory(
+                "All"
+              );
             }}
           >
             Clear search
@@ -307,272 +376,528 @@ function MenuSection({
       {/* MENU GRID */}
 
       <div className="menu-grid">
-        {filteredItems.map((item) => {
-          const nutrition =
-            nutritionData[item.id];
+        {filteredItems.map(
+          (item) => {
+            const intelligence =
+              intelligenceData[
+                item.id
+              ];
 
-          const nutritionLoading =
-            loadingNutritionId ===
-            item.id;
+            const intelligenceLoading =
+              loadingIntelligenceId ===
+              item.id;
 
-          return (
-            <article
-              className="dish-card rv"
-              key={item.id}
-            >
-              {/* ART AREA */}
+            const market =
+              intelligence
+                ?.intelligence
+                ?.market;
 
-              <div className="dish-art">
-                <div
-                  className={`dish-availability ${
-                    item.isAvailable
-                      ? "available"
-                      : "unavailable"
-                  }`}
-                  title={
-                    item.isAvailable
-                      ? "Available"
-                      : "Unavailable"
-                  }
-                >
-                  <i />
-                </div>
+            const nutrition =
+              intelligence
+                ?.intelligence
+                ?.nutrition;
 
-                <div className="dish-art-ring">
-                  <span>
-                    {getDishInitial(
-                      item.name
-                    )}
-                  </span>
-                </div>
+            const pricePosition =
+              intelligence
+                ?.intelligence
+                ?.pricePosition;
 
-                <small>
-                  {item.category?.name ||
-                    "DineFlow"}
-                </small>
-              </div>
+            return (
+              <article
+                className="dish-card rv"
+                key={item.id}
+              >
+                {/* ART */}
 
-              {/* CARD BODY */}
-
-              <div className="dish-body">
-                <div className="dish-title-row">
-                  <h3>
-                    {item.name}
-                  </h3>
-
-                  <span className="dish-price">
-                    ₹
-                    {Number(
-                      item.price
-                    ).toFixed(0)}
-                  </span>
-                </div>
-
-                <p className="dish-description">
-                  {item.description ||
-                    "Prepared fresh by the DineFlow kitchen."}
-                </p>
-
-                <div className="dish-meta">
-                  <span>
-                    {item.prepTime
-                      ? `${item.prepTime} min`
-                      : "Freshly prepared"}
-                  </span>
-
-                  <i />
-
-                  <span>
-                    {item.isAvailable
-                      ? "Available"
-                      : "Unavailable"}
-                  </span>
-                </div>
-
-                {/* ACTIONS */}
-
-                <div className="dish-actions">
-                  <button
-                    type="button"
-                    className="dish-add-button"
-                    onClick={() =>
-                      onAddToCart(item)
-                    }
-                    disabled={
-                      !item.isAvailable
+                <div className="dish-art">
+                  <div
+                    className={`dish-availability ${
+                      item.isAvailable
+                        ? "available"
+                        : "unavailable"
+                    }`}
+                    title={
+                      item.isAvailable
+                        ? "Available"
+                        : "Unavailable"
                     }
                   >
-                    {item.isAvailable
-                      ? "Add"
-                      : "Unavailable"}
-                  </button>
-
-                  <button
-                    type="button"
-                    className="nutrition-button"
-                    onClick={() =>
-                      handleViewNutrition(
-                        item
-                      )
-                    }
-                    disabled={
-                      nutritionLoading
-                    }
-                  >
-                    {nutritionLoading
-                      ? "Loading..."
-                      : nutrition
-                        ? "Hide nutrition"
-                        : "Nutrition"}
-                  </button>
-                </div>
-
-                {/* NUTRITION */}
-
-                {nutrition && (
-                  <div className="nutrition-panel">
-                    <div className="nutrition-heading">
-                      <div>
-                        <span>
-                          NUTRITION
-                        </span>
-
-                        <h4>
-                          Reference profile
-                        </h4>
-                      </div>
-
-                      {!nutrition.fetchError &&
-                        !nutrition.notFound && (
-                          <small>
-                            USDA
-                          </small>
-                        )}
-                    </div>
-
-                    {nutrition.fetchError ? (
-                      <p className="nutrition-message">
-                        {
-                          nutrition.fetchError
-                        }
-                      </p>
-                    ) : nutrition.notFound ? (
-                      <p className="nutrition-message">
-                        Nutrition information
-                        could not be found for
-                        this dish.
-                      </p>
-                    ) : (
-                      <>
-                        <p className="nutrition-reference">
-                          Based on{" "}
-                          <strong>
-                            {
-                              nutrition.description
-                            }
-                          </strong>
-                        </p>
-
-                        <div className="nutrition-grid">
-                          <div>
-                            <span>
-                              Calories
-                            </span>
-
-                            <strong>
-                              {displayNutrient(
-                                nutrition
-                                  .nutrients
-                                  .calories
-                              )}
-                            </strong>
-                          </div>
-
-                          <div>
-                            <span>
-                              Protein
-                            </span>
-
-                            <strong>
-                              {displayNutrient(
-                                nutrition
-                                  .nutrients
-                                  .protein
-                              )}
-                            </strong>
-                          </div>
-
-                          <div>
-                            <span>
-                              Carbs
-                            </span>
-
-                            <strong>
-                              {displayNutrient(
-                                nutrition
-                                  .nutrients
-                                  .carbohydrates
-                              )}
-                            </strong>
-                          </div>
-
-                          <div>
-                            <span>
-                              Fat
-                            </span>
-
-                            <strong>
-                              {displayNutrient(
-                                nutrition
-                                  .nutrients
-                                  .fat
-                              )}
-                            </strong>
-                          </div>
-
-                          <div>
-                            <span>
-                              Fiber
-                            </span>
-
-                            <strong>
-                              {displayNutrient(
-                                nutrition
-                                  .nutrients
-                                  .fiber
-                              )}
-                            </strong>
-                          </div>
-
-                          <div>
-                            <span>
-                              Sodium
-                            </span>
-
-                            <strong>
-                              {displayNutrient(
-                                nutrition
-                                  .nutrients
-                                  .sodium
-                              )}
-                            </strong>
-                          </div>
-                        </div>
-
-                        <p className="nutrition-disclaimer">
-                          Reference values may
-                          differ from DineFlow's
-                          exact recipe and
-                          serving size.
-                        </p>
-                      </>
-                    )}
+                    <i />
                   </div>
-                )}
-              </div>
-            </article>
-          );
-        })}
+
+                  <div className="dish-art-ring">
+                    <span>
+                      {getDishInitial(
+                        item.name
+                      )}
+                    </span>
+                  </div>
+
+                  <small>
+                    {item.category
+                      ?.name ||
+                      "DineFlow"}
+                  </small>
+                </div>
+
+                {/* BODY */}
+
+                <div className="dish-body">
+                  <div className="dish-title-row">
+                    <h3>
+                      {item.name}
+                    </h3>
+
+                    <span className="dish-price">
+                      ₹
+                      {Number(
+                        item.price
+                      ).toFixed(0)}
+                    </span>
+                  </div>
+
+                  <p className="dish-description">
+                    {item.description ||
+                      "Prepared fresh by the DineFlow kitchen."}
+                  </p>
+
+                  <div className="dish-meta">
+                    <span>
+                      {item.prepTime
+                        ? `${item.prepTime} min`
+                        : "Freshly prepared"}
+                    </span>
+
+                    <i />
+
+                    <span>
+                      {item.isAvailable
+                        ? "Available"
+                        : "Unavailable"}
+                    </span>
+                  </div>
+
+                  {/* ACTIONS */}
+
+                  <div className="dish-actions">
+                    <button
+                      type="button"
+                      className="dish-add-button"
+                      onClick={() =>
+                        onAddToCart(
+                          item
+                        )
+                      }
+                      disabled={
+                        !item.isAvailable
+                      }
+                    >
+                      {item.isAvailable
+                        ? "Add"
+                        : "Unavailable"}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="nutrition-button"
+                      onClick={() =>
+                        handleViewIntelligence(
+                          item
+                        )
+                      }
+                      disabled={
+                        intelligenceLoading
+                      }
+                    >
+                      {intelligenceLoading
+                        ? "Loading..."
+                        : intelligence
+                          ? "Hide insights"
+                          : "Food insights"}
+                    </button>
+                  </div>
+
+                  {/* =================================
+                      FOOD INTELLIGENCE
+                  ================================= */}
+
+                  {intelligence && (
+                    <div className="food-intelligence-panel">
+                      {intelligence.fetchError ? (
+                        <p className="nutrition-message">
+                          {
+                            intelligence.fetchError
+                          }
+                        </p>
+                      ) : (
+                        <>
+                          {/* HEADER */}
+
+                          <div className="food-intelligence-heading">
+                            <div>
+                              <span>
+                                FOOD
+                                INTELLIGENCE
+                              </span>
+
+                              <h4>
+                                Dish insights
+                              </h4>
+                            </div>
+
+                            <small>
+                              LIVE DATA
+                            </small>
+                          </div>
+
+                          {/* PRICE */}
+
+                          <div className="food-intelligence-price">
+                            <div>
+                              <span>
+                                YOUR PRICE
+                              </span>
+
+                              <strong>
+                                ₹
+                                {Number(
+                                  intelligence
+                                    .dish
+                                    .price
+                                ).toFixed(
+                                  0
+                                )}
+                              </strong>
+                            </div>
+
+                            {pricePosition ? (
+                              <>
+                                <div>
+                                  <span>
+                                    MARKET AVG
+                                  </span>
+
+                                  <strong>
+                                    ₹
+                                    {Number(
+                                      pricePosition
+                                        .marketAverage
+                                    ).toFixed(
+                                      0
+                                    )}
+                                  </strong>
+                                </div>
+
+                                <div>
+                                  <span>
+                                    POSITION
+                                  </span>
+
+                                  <strong
+                                    className={`food-price-position ${pricePosition.position.toLowerCase()}`}
+                                  >
+                                    {getPricePositionLabel(
+                                      pricePosition.position
+                                    )}
+                                  </strong>
+                                </div>
+                              </>
+                            ) : (
+                              <div>
+                                <span>
+                                  MARKET
+                                </span>
+
+                                <strong>
+                                  No reliable
+                                  comparison
+                                </strong>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* MARKET */}
+
+                          <div className="food-intelligence-section">
+                            <div className="food-intelligence-section-head">
+                              <span>
+                                MARKET
+                              </span>
+
+                              <small>
+                                IndiaRestros
+                              </small>
+                            </div>
+
+                            {market?.available &&
+                            market.summary
+                              ?.price ? (
+                              <div className="market-intelligence-grid">
+                                <div>
+                                  <span>
+                                    Samples
+                                  </span>
+
+                                  <strong>
+                                    {
+                                      market
+                                        .summary
+                                        .price
+                                        .samples
+                                    }
+                                  </strong>
+                                </div>
+
+                                <div>
+                                  <span>
+                                    Low
+                                  </span>
+
+                                  <strong>
+                                    ₹
+                                    {
+                                      market
+                                        .summary
+                                        .price
+                                        .minimum
+                                    }
+                                  </strong>
+                                </div>
+
+                                <div>
+                                  <span>
+                                    Average
+                                  </span>
+
+                                  <strong>
+                                    ₹
+                                    {
+                                      market
+                                        .summary
+                                        .price
+                                        .average
+                                    }
+                                  </strong>
+                                </div>
+
+                                <div>
+                                  <span>
+                                    High
+                                  </span>
+
+                                  <strong>
+                                    ₹
+                                    {
+                                      market
+                                        .summary
+                                        .price
+                                        .maximum
+                                    }
+                                  </strong>
+                                </div>
+                              </div>
+                            ) : (
+                              <p className="food-intelligence-message">
+                                No reliable
+                                market price
+                                comparison is
+                                currently
+                                available.
+                              </p>
+                            )}
+
+                            {market?.available &&
+                              market
+                                .summary
+                                ?.price
+                                ?.samples ===
+                                1 && (
+                                <p className="food-intelligence-warning">
+                                  Market
+                                  comparison
+                                  currently uses
+                                  one exact
+                                  external
+                                  sample.
+                                </p>
+                              )}
+                          </div>
+
+                          {/* NUTRITION */}
+
+                          <div className="food-intelligence-section">
+                            <div className="food-intelligence-section-head">
+                              <span>
+                                NUTRITION
+                              </span>
+
+                              <small>
+                                USDA
+                              </small>
+                            </div>
+
+                            {nutrition?.available &&
+                            nutrition.data ? (
+                              <>
+                                <p className="nutrition-reference">
+                                  Closest
+                                  reference:{" "}
+                                  <strong>
+                                    {
+                                      nutrition
+                                        .data
+                                        .description
+                                    }
+                                  </strong>
+                                </p>
+
+                                <div className="nutrition-grid">
+                                  <div>
+                                    <span>
+                                      Calories
+                                    </span>
+
+                                    <strong>
+                                      {displayNutrient(
+                                        nutrition
+                                          .data
+                                          .nutrients
+                                          .calories
+                                      )}
+                                    </strong>
+                                  </div>
+
+                                  <div>
+                                    <span>
+                                      Protein
+                                    </span>
+
+                                    <strong>
+                                      {displayNutrient(
+                                        nutrition
+                                          .data
+                                          .nutrients
+                                          .protein
+                                      )}
+                                    </strong>
+                                  </div>
+
+                                  <div>
+                                    <span>
+                                      Carbs
+                                    </span>
+
+                                    <strong>
+                                      {displayNutrient(
+                                        nutrition
+                                          .data
+                                          .nutrients
+                                          .carbohydrates
+                                      )}
+                                    </strong>
+                                  </div>
+
+                                  <div>
+                                    <span>
+                                      Fat
+                                    </span>
+
+                                    <strong>
+                                      {displayNutrient(
+                                        nutrition
+                                          .data
+                                          .nutrients
+                                          .fat
+                                      )}
+                                    </strong>
+                                  </div>
+
+                                  <div>
+                                    <span>
+                                      Fiber
+                                    </span>
+
+                                    <strong>
+                                      {displayNutrient(
+                                        nutrition
+                                          .data
+                                          .nutrients
+                                          .fiber
+                                      )}
+                                    </strong>
+                                  </div>
+
+                                  <div>
+                                    <span>
+                                      Sodium
+                                    </span>
+
+                                    <strong>
+                                      {displayNutrient(
+                                        nutrition
+                                          .data
+                                          .nutrients
+                                          .sodium
+                                      )}
+                                    </strong>
+                                  </div>
+                                </div>
+
+                                <div className="nutrition-confidence">
+                                  <span>
+                                    MATCH
+                                    CONFIDENCE
+                                  </span>
+
+                                  <strong
+                                    className={`confidence-${(
+                                      nutrition
+                                        .match
+                                        ?.confidence ||
+                                      "low"
+                                    ).toLowerCase()}`}
+                                  >
+                                    {nutrition
+                                      .match
+                                      ?.confidence ||
+                                      "LOW"}
+                                  </strong>
+                                </div>
+                              </>
+                            ) : (
+                              <p className="food-intelligence-message">
+                                Nutrition
+                                reference is
+                                currently
+                                unavailable.
+                              </p>
+                            )}
+                          </div>
+
+                          {/* DISCLAIMER */}
+
+                          <p className="food-intelligence-disclaimer">
+                            Market prices
+                            and nutrition
+                            values are
+                            external
+                            estimates and
+                            may differ from
+                            the exact
+                            DineFlow recipe
+                            or current
+                            restaurant
+                            pricing.
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          }
+        )}
       </div>
     </section>
   );

@@ -1,0 +1,932 @@
+/* =========================================
+   DINEFLOW AI ASSISTANT
+========================================= */
+
+.df-ai {
+  position: relative;
+
+  overflow: hidden;
+
+  border: 1px solid #e5d9c9;
+  border-radius: 22px;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, .96),
+      rgba(247, 243, 236, .92)
+    );
+
+  box-shadow:
+    0 30px 70px -55px
+    rgba(64, 43, 25, .55);
+}
+
+.df-ai::before {
+  content: "";
+
+  position: absolute;
+
+  width: 260px;
+  height: 260px;
+
+  top: -150px;
+  right: -100px;
+
+  border-radius: 50%;
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(164, 190, 213, .28),
+      transparent 68%
+    );
+
+  pointer-events: none;
+}
+
+/* HEADER */
+
+.df-ai-header {
+  position: relative;
+  z-index: 1;
+
+  display: grid;
+
+  grid-template-columns:
+    auto 1fr auto;
+
+  align-items: center;
+
+  gap: 16px;
+
+  padding: 22px 24px;
+
+  border-bottom:
+    1px solid #e9dfd1;
+}
+
+.df-ai-mark {
+  position: relative;
+
+  width: 54px;
+  height: 54px;
+
+  display: grid;
+  place-items: center;
+
+  border:
+    1px solid #d9c7ad;
+
+  border-radius: 50%;
+
+  background: #fff;
+}
+
+.df-ai-mark span {
+  color: #7b5b39;
+
+  font-family:
+    "Cormorant Garamond",
+    Georgia,
+    serif;
+
+  font-size: 17px;
+  font-weight: 600;
+
+  letter-spacing: .08em;
+}
+
+.df-ai-mark i {
+  position: absolute;
+
+  width: 62px;
+  height: 62px;
+
+  border:
+    1px solid
+    rgba(123, 91, 57, .14);
+
+  border-radius: 50%;
+
+  animation:
+    dfAiRing 3s
+    ease-in-out infinite;
+}
+
+.df-ai-heading > span {
+  color: #9c7344;
+
+  font-size: 8px;
+  font-weight: 600;
+
+  letter-spacing: .2em;
+}
+
+.df-ai-heading h3 {
+  margin: 3px 0;
+
+  color: #2a2018;
+
+  font-family:
+    "Cormorant Garamond",
+    Georgia,
+    serif;
+
+  font-size: 28px;
+  font-weight: 500;
+}
+
+.df-ai-heading p {
+  max-width: 580px;
+
+  margin: 0;
+
+  color: #8a7b6a;
+
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.df-ai-status {
+  display: flex;
+  align-items: center;
+
+  gap: 6px;
+
+  padding: 6px 9px;
+
+  border:
+    1px solid #e4dacd;
+
+  border-radius: 30px;
+
+  background:
+    rgba(255,255,255,.8);
+}
+
+.df-ai-status i {
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+
+  background: #4f7654;
+
+  box-shadow:
+    0 0 0 4px
+    rgba(79, 118, 84, .1);
+}
+
+.df-ai-status span {
+  color: #756758;
+
+  font-size: 7px;
+  letter-spacing: .1em;
+}
+
+/* EXAMPLES */
+
+.df-ai-examples {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 6px;
+
+  padding:
+    14px 24px 0;
+}
+
+.df-ai-examples button {
+  border:
+    1px solid #e4dacd;
+
+  border-radius: 30px;
+
+  padding: 7px 10px;
+
+  color: #786a5b;
+  background: #fff;
+
+  font-size: 8px;
+
+  transition:
+    transform .2s,
+    border-color .2s,
+    color .2s;
+}
+
+.df-ai-examples button:hover {
+  transform:
+    translateY(-1px);
+
+  color: #7b5b39;
+
+  border-color:
+    #c9ad87;
+}
+
+/* FORM */
+
+.df-ai-form {
+  display: grid;
+
+  grid-template-columns:
+    1fr auto;
+
+  gap: 8px;
+
+  padding: 14px 24px 22px;
+}
+
+.df-ai-form input {
+  min-width: 0;
+
+  border:
+    1px solid #ded2c3;
+
+  border-radius: 40px;
+
+  outline: 0;
+
+  padding:
+    11px 15px;
+
+  color: #2a2018;
+  background: #fff;
+
+  font: inherit;
+  font-size: 10px;
+
+  transition:
+    border-color .2s,
+    box-shadow .2s;
+}
+
+.df-ai-form input:focus {
+  border-color:
+    #b9976f;
+
+  box-shadow:
+    0 0 0 3px
+    rgba(185, 151, 111, .1);
+}
+
+.df-ai-form button {
+  min-width: 76px;
+
+  border: 0;
+  border-radius: 40px;
+
+  padding:
+    10px 17px;
+
+  color: #fff;
+  background: #2a2018;
+
+  font-size: 9px;
+
+  transition:
+    transform .2s,
+    background .2s;
+}
+
+.df-ai-form button:hover:not(:disabled) {
+  transform:
+    translateY(-1px);
+
+  background: #7b5b39;
+}
+
+.df-ai-form button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+/* THINKING */
+
+.df-ai-thinking {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+
+  margin:
+    -7px 24px 20px;
+
+  padding:
+    10px 12px;
+
+  border-radius: 10px;
+
+  background: #f8f4ee;
+
+  color: #817363;
+
+  font-size: 8px;
+}
+
+.df-ai-thinking > div {
+  display: flex;
+  gap: 3px;
+}
+
+.df-ai-thinking i {
+  width: 5px;
+  height: 5px;
+
+  border-radius: 50%;
+
+  background: #9c7344;
+
+  animation:
+    dfAiThinking 1s
+    infinite;
+}
+
+.df-ai-thinking i:nth-child(2) {
+  animation-delay:
+    .14s;
+}
+
+.df-ai-thinking i:nth-child(3) {
+  animation-delay:
+    .28s;
+}
+
+/* ERROR */
+
+.df-ai-error {
+  margin:
+    0 24px 22px;
+
+  padding: 12px;
+
+  border:
+    1px solid #e4bdb4;
+
+  border-radius: 10px;
+
+  background: #fff8f6;
+}
+
+.df-ai-error strong {
+  color: #914234;
+
+  font-size: 9px;
+}
+
+.df-ai-error p {
+  margin:
+    3px 0 0;
+
+  color: #8a655e;
+
+  font-size: 8px;
+}
+
+/* RESULT */
+
+.df-ai-result {
+  border-top:
+    1px solid #e9dfd1;
+
+  animation:
+    dfAiResultIn .35s
+    ease both;
+}
+
+.df-ai-answer {
+  padding: 18px 24px;
+}
+
+.df-ai-answer span,
+.df-ai-understood > span,
+.df-ai-no-match > span,
+.df-ai-safety > span {
+  color: #9c7344;
+
+  font-size: 7px;
+  font-weight: 600;
+
+  letter-spacing: .16em;
+}
+
+.df-ai-answer p {
+  max-width: 760px;
+
+  margin: 5px 0 0;
+
+  color: #2a2018;
+
+  font-family:
+    "Cormorant Garamond",
+    Georgia,
+    serif;
+
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+/* UNDERSTOOD */
+
+.df-ai-understood {
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  padding:
+    10px 24px;
+
+  border-top:
+    1px solid #eee5da;
+
+  border-bottom:
+    1px solid #eee5da;
+
+  background:
+    rgba(247, 243, 236, .6);
+}
+
+.df-ai-understood > div {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 5px;
+}
+
+.df-ai-understood small {
+  border-radius: 30px;
+
+  padding: 4px 7px;
+
+  color: #67594c;
+  background: #fff;
+
+  font-size: 7px;
+}
+
+.df-ai-understood small.avoid {
+  color: #914234;
+  background: #f7e8e4;
+}
+
+/* RECOMMENDATIONS */
+
+.df-ai-recommendations {
+  display: grid;
+
+  gap: 7px;
+
+  padding: 14px 24px;
+}
+
+.df-ai-recommendations article {
+  display: grid;
+
+  grid-template-columns:
+    auto 1fr auto;
+
+  align-items: center;
+
+  gap: 13px;
+
+  padding: 12px;
+
+  border:
+    1px solid #e8ded2;
+
+  border-radius: 12px;
+
+  background: #fff;
+}
+
+.df-ai-recommendations article.top {
+  border-color:
+    #d4bd9d;
+
+  background:
+    linear-gradient(
+      90deg,
+      #fffaf3,
+      #fff
+    );
+}
+
+.df-ai-rank {
+  width: 35px;
+  height: 35px;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 50%;
+
+  background: #f4eee6;
+}
+
+.df-ai-rank span {
+  color: #9c7344;
+
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.df-ai-dish {
+  min-width: 0;
+}
+
+.df-ai-dish > div:first-child {
+  display: flex;
+  align-items: baseline;
+
+  gap: 8px;
+}
+
+.df-ai-dish > div:first-child span {
+  color: #9c7344;
+
+  font-size: 6px;
+  letter-spacing: .12em;
+}
+
+.df-ai-dish h4 {
+  margin: 0;
+
+  color: #2a2018;
+
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.df-ai-dish > p {
+  margin:
+    3px 0 6px;
+
+  color: #8a7b6a;
+
+  font-size: 8px;
+}
+
+.df-ai-dish-meta {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 5px;
+}
+
+.df-ai-dish-meta span {
+  padding: 3px 6px;
+
+  border-radius: 20px;
+
+  color: #67594c;
+  background: #f5f0e9;
+
+  font-size: 7px;
+}
+
+.df-ai-allergens {
+  display: block;
+
+  margin-top: 6px;
+
+  color: #9a6a37;
+
+  font-size: 7px;
+}
+
+.df-ai-add {
+  border:
+    1px solid #2a2018;
+
+  border-radius: 30px;
+
+  padding: 7px 12px;
+
+  color: #fff;
+  background: #2a2018;
+
+  font-size: 8px;
+}
+
+/* NO MATCH */
+
+.df-ai-no-match {
+  margin: 15px 24px;
+
+  padding: 17px;
+
+  border:
+    1px solid #ead6cf;
+
+  border-radius: 12px;
+
+  background: #fff9f7;
+}
+
+.df-ai-no-match strong {
+  display: block;
+
+  margin: 5px 0;
+
+  color: #573b32;
+
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 19px;
+}
+
+.df-ai-no-match p {
+  margin: 0;
+
+  color: #8a6e65;
+
+  font-size: 8px;
+  line-height: 1.55;
+}
+
+/* SAFETY */
+
+.df-ai-safety {
+  margin:
+    0 24px 15px;
+
+  padding: 10px 12px;
+
+  border-left:
+    2px solid #b98535;
+
+  background: #fff9ef;
+}
+
+.df-ai-safety p {
+  margin: 4px 0 0;
+
+  color: #806b50;
+
+  font-size: 7px;
+  line-height: 1.55;
+}
+
+/* FOOT */
+
+.df-ai-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 15px;
+
+  padding:
+    10px 24px;
+
+  border-top:
+    1px solid #e9dfd1;
+
+  background: #f8f4ee;
+}
+
+.df-ai-footer > span {
+  color: #8a7b6a;
+
+  font-size: 6px;
+  letter-spacing: .12em;
+}
+
+.df-ai-footer button {
+  border: 0;
+
+  padding: 0;
+
+  color: #7b5b39;
+  background: transparent;
+
+  font-size: 8px;
+
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ANIMATIONS */
+
+@keyframes dfAiRing {
+  50% {
+    opacity: .35;
+
+    transform:
+      scale(1.07);
+  }
+}
+
+@keyframes dfAiThinking {
+  50% {
+    opacity: .25;
+
+    transform:
+      translateY(-2px);
+  }
+}
+
+@keyframes dfAiResultIn {
+  from {
+    opacity: 0;
+
+    transform:
+      translateY(5px);
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 650px) {
+  .df-ai-header {
+    grid-template-columns:
+      auto 1fr;
+
+    padding: 18px;
+  }
+
+  .df-ai-status {
+    display: none;
+  }
+
+  .df-ai-examples {
+    padding:
+      12px 18px 0;
+  }
+
+  .df-ai-form {
+    padding:
+      12px 18px 18px;
+  }
+
+  .df-ai-answer,
+  .df-ai-recommendations {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .df-ai-understood {
+    align-items: flex-start;
+    flex-direction: column;
+
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .df-ai-recommendations article {
+    grid-template-columns:
+      auto 1fr;
+  }
+
+  .df-ai-add {
+    grid-column: 1 / -1;
+
+    width: 100%;
+  }
+
+  .df-ai-no-match,
+  .df-ai-safety {
+    margin-left: 18px;
+    margin-right: 18px;
+  }
+
+  .df-ai-footer {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}
+
+@media (
+  prefers-reduced-motion:
+    reduce
+) {
+  .df-ai-mark i,
+  .df-ai-thinking i,
+  .df-ai-result {
+    animation: none;
+  }
+}/* =========================================
+   DINEFLOW AI — WIDER DESKTOP EXPERIENCE
+========================================= */
+
+#assistant {
+  width: min(1180px, calc(100% - 48px));
+  margin-left: auto;
+  margin-right: auto;
+}
+
+#assistant .section-intro {
+  max-width: 900px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+#assistant .section-title {
+  font-size: clamp(42px, 4vw, 62px);
+}
+
+#assistant .section-intro > span {
+  font-size: 13px;
+}
+
+.df-ai {
+  width: 100%;
+  max-width: 1050px;
+
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.df-ai-header {
+  padding: 30px 34px;
+  gap: 22px;
+}
+
+.df-ai-mark {
+  width: 68px;
+  height: 68px;
+}
+
+.df-ai-mark i {
+  width: 78px;
+  height: 78px;
+}
+
+.df-ai-mark span {
+  font-size: 21px;
+}
+
+.df-ai-heading h3 {
+  font-size: 36px;
+}
+
+.df-ai-heading p {
+  font-size: 12px;
+}
+
+.df-ai-examples {
+  padding:
+    20px 34px 0;
+  gap: 9px;
+}
+
+.df-ai-examples button {
+  padding: 9px 14px;
+  font-size: 10px;
+}
+
+.df-ai-form {
+  padding: 18px 34px 30px;
+  gap: 12px;
+}
+
+.df-ai-form input {
+  padding: 15px 20px;
+  font-size: 12px;
+}
+
+.df-ai-form button {
+  min-width: 110px;
+  padding: 14px 24px;
+  font-size: 10px;
+}
+
+/* Keep mobile compact */
+@media (max-width: 650px) {
+  #assistant {
+    width: calc(100% - 28px);
+  }
+
+  #assistant .section-title {
+    font-size: 36px;
+  }
+
+  .df-ai {
+    max-width: 100%;
+  }
+
+  .df-ai-header {
+    padding: 20px;
+  }
+
+  .df-ai-heading h3 {
+    font-size: 28px;
+  }
+
+  .df-ai-form {
+    padding: 14px 18px 20px;
+  }
+}

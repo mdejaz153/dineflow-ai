@@ -77,68 +77,169 @@ const createMenuItem = async (req, res) => {
       imageUrl,
       prepTime,
       categoryId,
+      dietaryType = "VEG",
     } = req.body;
 
-    // Required fields
-    if (!name || price === undefined || !categoryId) {
+    // ========================================
+    // REQUIRED FIELDS
+    // ========================================
+
+    if (
+      !name ||
+      price === undefined ||
+      !categoryId
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Name, price and category are required",
+        message:
+          "Name, price and category are required",
       });
     }
 
-    const numericPrice = Number(price);
-    const numericCategoryId = Number(categoryId);
+    const numericPrice =
+      Number(price);
 
-    // Price validation
-    if (Number.isNaN(numericPrice) || numericPrice <= 0) {
+    const numericCategoryId =
+      Number(categoryId);
+
+    // ========================================
+    // PRICE
+    // ========================================
+
+    if (
+      Number.isNaN(numericPrice) ||
+      numericPrice <= 0
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Price must be a valid positive number",
+        message:
+          "Price must be a valid positive number",
       });
     }
 
-    // Category check
-    const category = await prisma.menuCategory.findUnique({
-      where: {
-        id: numericCategoryId,
-      },
-    });
+    // ========================================
+    // PREP TIME
+    // ========================================
+
+    let numericPrepTime = null;
+
+    if (
+      prepTime !== undefined &&
+      prepTime !== null &&
+      prepTime !== ""
+    ) {
+      numericPrepTime =
+        Number(prepTime);
+
+      if (
+        !Number.isInteger(
+          numericPrepTime
+        ) ||
+        numericPrepTime <= 0
+      ) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Prep time must be a positive whole number",
+        });
+      }
+    }
+
+    // ========================================
+    // DIETARY TYPE
+    // ========================================
+
+    const normalizedDietaryType =
+      String(dietaryType)
+        .trim()
+        .toUpperCase();
+
+    if (
+      ![
+        "VEG",
+        "NON_VEG",
+      ].includes(
+        normalizedDietaryType
+      )
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Dietary type must be VEG or NON_VEG",
+      });
+    }
+
+    // ========================================
+    // CATEGORY
+    // ========================================
+
+    const category =
+      await prisma.menuCategory.findUnique({
+        where: {
+          id: numericCategoryId,
+        },
+      });
 
     if (!category) {
       return res.status(404).json({
         success: false,
-        message: "Menu category not found",
+        message:
+          "Menu category not found",
       });
     }
 
-    // Create dish
-    const menuItem = await prisma.menuItem.create({
-      data: {
-        name: name.trim(),
-        description: description?.trim() || null,
-        price: numericPrice,
-        imageUrl: imageUrl?.trim() || null,
-        prepTime: prepTime ? Number(prepTime) : null,
-        categoryId: numericCategoryId,
-      },
+    // ========================================
+    // CREATE DISH
+    // ========================================
 
-      include: {
-        category: true,
-      },
-    });
+    const menuItem =
+      await prisma.menuItem.create({
+        data: {
+          name:
+            name.trim(),
+
+          description:
+            description?.trim() ||
+            null,
+
+          price:
+            numericPrice,
+
+          imageUrl:
+            imageUrl?.trim() ||
+            null,
+
+          prepTime:
+            numericPrepTime,
+
+          dietaryType:
+            normalizedDietaryType,
+
+          categoryId:
+            numericCategoryId,
+        },
+
+        include: {
+          category: true,
+        },
+      });
 
     return res.status(201).json({
       success: true,
-      message: "Menu item created successfully",
+      message:
+        "Menu item created successfully",
       menuItem,
     });
   } catch (error) {
-    console.error("Create menu item error:", error);
+    console.error(
+      "Create menu item error:",
+      error
+    );
 
     return res.status(500).json({
       success: false,
-      message: "Internal server error",
+      message:
+        "Internal server error",
     });
   }
 };

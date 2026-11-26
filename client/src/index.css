@@ -3817,3 +3817,38 @@ textarea:focus-visible {
       scale(1.025);
   }
 }
+/* =========================================
+   CUSTOMER HOME — FINAL WIDTH POLISH
+========================================= */
+
+.concierge-card {
+  width: min(1180px, calc(100% - 48px));
+  max-width: 1180px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.concierge-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.concierge-grid > button {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .concierge-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .concierge-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

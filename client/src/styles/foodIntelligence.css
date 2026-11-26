@@ -1,0 +1,331 @@
+.food-intelligence-panel {
+  margin-top: 14px;
+  overflow: hidden;
+
+  border: 1px solid #e9dfd1;
+  border-radius: 14px;
+
+  background: #fff;
+}
+
+.food-intelligence-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+
+  gap: 15px;
+
+  padding: 13px 14px;
+
+  border-bottom: 1px solid #e9dfd1;
+
+  background: #f7f3ec;
+}
+
+.food-intelligence-heading span,
+.food-intelligence-section-head > span,
+.food-intelligence-price span,
+.nutrition-confidence > span {
+  color: #9c7344;
+
+  font-size: 7px;
+  font-weight: 600;
+  letter-spacing: .13em;
+}
+
+.food-intelligence-heading h4 {
+  margin: 2px 0 0;
+
+  color: #2a2018;
+
+  font-family:
+    "Cormorant Garamond",
+    Georgia,
+    serif;
+
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.food-intelligence-heading small {
+  color: #8a7b6a;
+
+  font-size: 7px;
+  letter-spacing: .1em;
+}
+
+/* PRICE */
+
+.food-intelligence-price {
+  display: grid;
+
+  grid-template-columns:
+    repeat(3, 1fr);
+
+  border-bottom: 1px solid #e9dfd1;
+}
+
+.food-intelligence-price > div {
+  min-width: 0;
+
+  display: grid;
+
+  gap: 3px;
+
+  padding: 11px 13px;
+}
+
+.food-intelligence-price
+> div + div {
+  border-left: 1px solid #e9dfd1;
+}
+
+.food-intelligence-price strong {
+  color: #2a2018;
+
+  font-family:
+    "Cormorant Garamond",
+    Georgia,
+    serif;
+
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.food-price-position {
+  font-family: inherit !important;
+  font-size: 9px !important;
+}
+
+.food-price-position.below_market {
+  color: #4f7654;
+}
+
+.food-price-position.above_market {
+  color: #a24b3d;
+}
+
+.food-price-position.at_market {
+  color: #9c7344;
+}
+
+/* SECTIONS */
+
+.food-intelligence-section {
+  padding: 12px 14px;
+
+  border-bottom: 1px solid #e9dfd1;
+}
+
+.food-intelligence-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 10px;
+
+  margin-bottom: 9px;
+}
+
+.food-intelligence-section-head small {
+  color: #8a7b6a;
+
+  font-size: 7px;
+}
+
+/* MARKET */
+
+.market-intelligence-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(4, 1fr);
+
+  gap: 5px;
+}
+
+.market-intelligence-grid > div {
+  display: grid;
+
+  gap: 2px;
+
+  padding: 8px;
+
+  border-radius: 8px;
+
+  background: #f7f3ec;
+}
+
+.market-intelligence-grid span,
+.nutrition-grid span {
+  color: #8a7b6a;
+
+  font-size: 7px;
+}
+
+.market-intelligence-grid strong {
+  color: #2a2018;
+
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.food-intelligence-warning {
+  margin: 8px 0 0;
+
+  padding: 7px 8px;
+
+  border-radius: 7px;
+
+  color: #8c672c;
+  background: #fff7e9;
+
+  font-size: 7px;
+  line-height: 1.5;
+}
+
+/* NUTRITION */
+
+.food-intelligence-panel
+.nutrition-reference {
+  margin: 0 0 9px;
+
+  color: #8a7b6a;
+
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.food-intelligence-panel
+.nutrition-reference strong {
+  color: #2a2018;
+
+  font-weight: 500;
+}
+
+.food-intelligence-panel
+.nutrition-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(3, 1fr);
+
+  gap: 5px;
+}
+
+.food-intelligence-panel
+.nutrition-grid > div {
+  display: grid;
+
+  gap: 2px;
+
+  padding: 8px;
+
+  border-radius: 8px;
+
+  background: #f7f3ec;
+}
+
+.food-intelligence-panel
+.nutrition-grid strong {
+  color: #2a2018;
+
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.nutrition-confidence {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 10px;
+
+  margin-top: 8px;
+
+  padding-top: 8px;
+
+  border-top: 1px solid #eee5da;
+}
+
+.nutrition-confidence strong {
+  border-radius: 40px;
+
+  padding: 3px 7px;
+
+  font-size: 7px;
+  letter-spacing: .06em;
+}
+
+.confidence-high {
+  color: #416446;
+  background: #e4efe5;
+}
+
+.confidence-medium {
+  color: #8c672c;
+  background: #f6ead5;
+}
+
+.confidence-low {
+  color: #914234;
+  background: #f5e2de;
+}
+
+/* MESSAGES */
+
+.food-intelligence-message,
+.food-intelligence-panel
+.nutrition-message {
+  margin: 0;
+
+  color: #8a7b6a;
+
+  font-size: 8px;
+}
+
+.food-intelligence-disclaimer {
+  margin: 0;
+
+  padding: 10px 14px;
+
+  color: #8a7b6a;
+  background: #fbf8f3;
+
+  font-size: 7px;
+  line-height: 1.55;
+}
+
+/* BUTTON */
+
+.nutrition-button {
+  white-space: nowrap;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 520px) {
+  .food-intelligence-price {
+    grid-template-columns:
+      1fr 1fr;
+  }
+
+  .food-intelligence-price
+  > div:last-child {
+    grid-column: 1 / -1;
+
+    border-top: 1px solid #e9dfd1;
+    border-left: 0;
+  }
+
+  .market-intelligence-grid {
+    grid-template-columns:
+      repeat(2, 1fr);
+  }
+
+  .food-intelligence-panel
+  .nutrition-grid {
+    grid-template-columns:
+      repeat(2, 1fr);
+  }
+}
