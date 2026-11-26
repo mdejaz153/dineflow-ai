@@ -99,6 +99,12 @@ const allergenRoutes =
     "./routes/aiRoutes"
   );
 
+// Review routes
+const reviewRoutes =
+  require(
+    "./routes/reviewRoutes"
+  );
+
 // ========================================
 // EXPRESS APP
 // ========================================
@@ -216,6 +222,12 @@ app.use(
 app.use(
   "/api/ai",
   aiRoutes
+);
+
+// Review routes
+app.use(
+  "/api/reviews",
+  reviewRoutes
 );
 
 // ========================================

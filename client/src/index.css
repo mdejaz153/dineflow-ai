@@ -3852,3 +3852,479 @@ textarea:focus-visible {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+/* =========================================
+   VERIFIED CUSTOMER REVIEWS
+========================================= */
+
+.order-item-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+
+.write-review-button {
+  border: 1px solid #ddcfbd;
+  border-radius: 999px;
+
+  padding: 7px 12px;
+
+  color: #755735;
+  background: #fff;
+
+  font-size: 9px;
+
+  cursor: pointer;
+
+  transition:
+    background .2s ease,
+    color .2s ease,
+    border-color .2s ease,
+    transform .2s ease;
+}
+
+.write-review-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+
+  color: #fff;
+  background: #2b2119;
+  border-color: #2b2119;
+}
+
+.write-review-button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+/* BACKDROP */
+
+.review-modal-backdrop {
+  position: fixed;
+  inset: 0;
+
+  z-index: 5000;
+
+  display: grid;
+  place-items: center;
+
+  padding: 24px;
+
+  background:
+    rgba(28, 21, 16, .46);
+
+  backdrop-filter:
+    blur(8px);
+
+  animation:
+    reviewBackdropIn .2s ease both;
+}
+
+/* MODAL */
+
+.review-modal {
+  width: min(620px, 100%);
+
+  max-height:
+    calc(100vh - 48px);
+
+  overflow-y: auto;
+
+  border:
+    1px solid #dfd0bd;
+
+  border-radius: 24px;
+
+  background: #fcfaf6;
+
+  box-shadow:
+    0 30px 100px
+    rgba(35, 24, 16, .25);
+
+  animation:
+    reviewModalIn .25s ease both;
+}
+
+.review-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  gap: 20px;
+
+  padding: 28px 30px 22px;
+
+  border-bottom:
+    1px solid #e8ddd0;
+}
+
+.review-modal-head span {
+  color: #a2733d;
+
+  font-size: 8px;
+  font-weight: 600;
+
+  letter-spacing: .18em;
+}
+
+.review-modal-head h3 {
+  margin: 5px 0;
+
+  color: #2b2119;
+
+  font-family:
+    "Cormorant Garamond",
+    Georgia,
+    serif;
+
+  font-size: 32px;
+  font-weight: 500;
+}
+
+.review-modal-head p {
+  margin: 0;
+
+  color: #8d7d6b;
+
+  font-size: 10px;
+}
+
+.review-modal-close {
+  width: 34px;
+  height: 34px;
+
+  flex: 0 0 auto;
+
+  border:
+    1px solid #dfd3c5;
+
+  border-radius: 50%;
+
+  color: #725f4c;
+  background: transparent;
+
+  font-size: 20px;
+}
+
+/* FORM */
+
+.review-form-block {
+  padding: 20px 30px;
+
+  border-bottom:
+    1px solid #eee5da;
+}
+
+.review-form-block > label:first-child {
+  display: block;
+
+  margin-bottom: 10px;
+
+  color: #9b7040;
+
+  font-size: 8px;
+  font-weight: 600;
+
+  letter-spacing: .16em;
+}
+
+.review-form-block > label span {
+  color: #b2a392;
+  font-weight: 400;
+}
+
+.review-stars {
+  display: flex;
+
+  gap: 4px;
+}
+
+.review-stars button {
+  border: 0;
+  padding: 0;
+
+  color: #ddd1c2;
+  background: transparent;
+
+  font-size: 31px;
+  line-height: 1;
+
+  cursor: pointer;
+
+  transition:
+    color .15s ease,
+    transform .15s ease;
+}
+
+.review-stars button.active {
+  color: #c58c45;
+}
+
+.review-stars button:hover {
+  transform:
+    translateY(-2px);
+}
+
+.review-form-block > small {
+  display: block;
+
+  margin-top: 7px;
+
+  color: #a09181;
+
+  font-size: 8px;
+}
+
+.review-form-block textarea {
+  width: 100%;
+  box-sizing: border-box;
+
+  resize: vertical;
+
+  min-height: 105px;
+
+  border:
+    1px solid #dfd3c5;
+
+  border-radius: 13px;
+
+  outline: none;
+
+  padding: 13px 14px;
+
+  color: #30251c;
+  background: #fff;
+
+  font: inherit;
+  font-size: 11px;
+
+  transition:
+    border-color .2s ease,
+    box-shadow .2s ease;
+}
+
+.review-form-block textarea:focus {
+  border-color: #b99062;
+
+  box-shadow:
+    0 0 0 3px
+    rgba(185, 144, 98, .1);
+}
+
+/* PHOTO */
+
+.review-photo-picker {
+  min-height: 125px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 5px;
+
+  border:
+    1px dashed #d5c2aa;
+
+  border-radius: 14px;
+
+  color: #796652;
+  background: #fff;
+
+  cursor: pointer;
+}
+
+.review-photo-picker input {
+  display: none;
+}
+
+.review-photo-picker strong {
+  color: #ad7c43;
+
+  font-size: 25px;
+  font-weight: 300;
+}
+
+.review-photo-picker span {
+  font-family:
+    "Cormorant Garamond",
+    serif;
+
+  font-size: 18px;
+}
+
+.review-photo-picker small {
+  color: #a89a8a;
+
+  font-size: 8px;
+}
+
+.review-photo-preview {
+  position: relative;
+
+  overflow: hidden;
+
+  height: 220px;
+
+  border-radius: 14px;
+
+  background: #eee8e0;
+}
+
+.review-photo-preview img {
+  width: 100%;
+  height: 100%;
+
+  display: block;
+
+  object-fit: cover;
+}
+
+.review-photo-preview button {
+  position: absolute;
+
+  right: 10px;
+  bottom: 10px;
+
+  border: 0;
+  border-radius: 999px;
+
+  padding: 7px 11px;
+
+  color: #fff;
+  background:
+    rgba(35, 27, 21, .84);
+
+  font-size: 8px;
+}
+
+/* ERROR */
+
+.review-form-error {
+  margin:
+    15px 30px 0;
+
+  padding: 10px 12px;
+
+  border:
+    1px solid #e7c6bd;
+
+  border-radius: 9px;
+
+  color: #934b3c;
+  background: #fff6f3;
+
+  font-size: 9px;
+}
+
+/* FOOT */
+
+.review-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 20px;
+
+  padding: 20px 30px 25px;
+}
+
+.review-modal-foot p {
+  margin: 0;
+
+  color: #9b8c7c;
+
+  font-size: 8px;
+}
+
+.review-modal-foot > div {
+  display: flex;
+
+  gap: 8px;
+}
+
+.review-cancel-button,
+.review-submit-button {
+  border-radius: 999px;
+
+  padding: 9px 15px;
+
+  font-size: 9px;
+}
+
+.review-cancel-button {
+  border:
+    1px solid #ddcfbd;
+
+  color: #756350;
+  background: transparent;
+}
+
+.review-submit-button {
+  border:
+    1px solid #2b2119;
+
+  color: #fff;
+  background: #2b2119;
+}
+
+.review-submit-button:disabled {
+  opacity: .45;
+}
+
+/* ANIMATION */
+
+@keyframes reviewBackdropIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes reviewModalIn {
+  from {
+    opacity: 0;
+
+    transform:
+      translateY(12px)
+      scale(.985);
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .review-modal-backdrop {
+    padding: 12px;
+  }
+
+  .review-modal-head,
+  .review-form-block {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .review-modal-head h3 {
+    font-size: 27px;
+  }
+
+  .review-modal-foot {
+    align-items: stretch;
+    flex-direction: column;
+
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .review-modal-foot > div {
+    display: grid;
+
+    grid-template-columns:
+      1fr 1fr;
+  }
+
+  .order-item-actions {
+    align-items: flex-end;
+    flex-direction: column;
+
+    gap: 6px;
+  }
+}
